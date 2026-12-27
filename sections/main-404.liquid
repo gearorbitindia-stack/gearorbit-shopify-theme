@@ -1,0 +1,43 @@
+<div class="min-h-screen flex flex-col justify-between" style="background-color: {{ settings.page_bg_color | default: '#F6F3EC' }}; color: #181715;">
+  <div>
+
+    <header id="main-store-header" class="sticky top-0 z-40 bg-[#121212]/95 backdrop-blur-md text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-amber-500/25 shadow-lg">
+      <a href="{{ routes.root_url }}" class="text-xs sm:text-sm font-semibold text-[#D4AF37] hover:underline">← Back to Store</a>
+      <a href="{{ routes.root_url }}" class="flex items-center justify-center" title="GearOrbit — Home">
+        <div class="inline-flex flex-col items-center justify-center select-none">
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <svg class="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="13" stroke="url(#logoGold404)" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGold404)" stroke-width="1.6"/>
+                <circle cx="16" cy="16" r="5" fill="url(#logoGold404)"/>
+                <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+                <defs>
+                  <linearGradient id="logoGold404" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF8E7"/>
+                    <stop offset="0.45" stop-color="#D4AF37"/>
+                    <stop offset="1" stop-color="#996515"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="brand-luxury-title text-lg sm:text-2xl md:text-[26px] tracking-[0.2em] leading-none">GearOrbit</span>
+            </div>
+            <span class="brand-luxury-sub tracking-[0.38em] text-[8px] sm:text-[9.5px] mt-1">TIMEPIECES • LUXURY</span>
+          </div>
+      </a>
+      <a href="{{ routes.cart_url }}" class="text-xs text-amber-400 font-bold">Cart ({{ cart.item_count | default: 0 }})</a>
+    </header>
+    <div class="max-w-4xl mx-auto px-4 py-12 text-center">
+      <h1 class="serif-heading text-3xl font-bold mb-4">Page Not Found</h1>
+      <p class="text-sm opacity-80 mb-6">Explore our full collection of SmartTech, Luxe, Sport, Couple &amp; Heritage watches.</p>
+      <a href="{{ routes.root_url }}" class="inline-block px-6 py-2.5 rounded-full text-xs font-semibold" style="background-color: {{ settings.accent_color | default: '#C5A059' }}; color: #111111;">
+        ← Return to GearOrbit Storefront
+      </a>
+    </div>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "main-404",
+  "settings": []
+}
+{% endschema %}

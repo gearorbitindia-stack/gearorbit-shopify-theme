@@ -1,0 +1,27 @@
+{
+  "sections": {
+    "main": {
+      "type": "gearorbit-storefront",
+      "settings": {}
+    },
+    "doran_reviews": {
+      "type": "doran-reviews-zone",
+      "settings": {
+        "theme_style": "dark_gold",
+        "show_header": true,
+        "eyebrow_text": "✦ VERIFIED COLLECTORS ✦",
+        "heading_text": "What Our Customers Say",
+        "subheading_text": "Real reviews from GearOrbit timepiece owners across India."
+      }
+    },
+    "apps": {
+      "type": "apps",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main",
+    "doran_reviews",
+    "apps"
+  ]
+}

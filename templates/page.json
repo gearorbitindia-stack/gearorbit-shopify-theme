@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "gearorbit-storefront",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

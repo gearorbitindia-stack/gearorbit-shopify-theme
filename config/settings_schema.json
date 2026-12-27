@@ -1,0 +1,39 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "GearOrbit V60 App Style",
+    "theme_version": "60.0.0",
+    "theme_author": "GearOrbit Design Studio",
+    "theme_documentation_url": "https://gearorbitindia.myshopify.com",
+    "theme_support_url": "https://gearorbitindia.myshopify.com"
+  },
+  {
+    "name": "GearOrbit Luxury Hybrid Palette",
+    "settings": [
+      {
+        "type": "color",
+        "id": "home_bg_color",
+        "label": "Homepage Background (Dark Obsidian)",
+        "default": "#0F0F12"
+      },
+      {
+        "type": "color",
+        "id": "page_bg_color",
+        "label": "Collection & Product Page Background (Warm Ivory)",
+        "default": "#F6F3EC"
+      },
+      {
+        "type": "color",
+        "id": "card_bg_color",
+        "label": "Collection & Product Card Background",
+        "default": "#EFECE6"
+      },
+      {
+        "type": "color",
+        "id": "accent_color",
+        "label": "Primary Button & Gold Accent Color",
+        "default": "#C5A059"
+      }
+    ]
+  }
+]

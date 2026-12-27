@@ -1,0 +1,414 @@
+/* GearOrbit Production Live Storefront — Shopify OS 2.0 Stylesheet */
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--go-page-bg, #F6F3EC);
+  color: var(--go-text-color, #181715);
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+}
+.serif-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+.store-viewport {
+  transition: background-color 0.25s ease, color 0.25s ease;
+  width: 100%;
+  min-height: 100vh;
+}
+.store-card {
+  background-color: var(--go-card-bg, #EFECE6);
+  border-color: rgba(197, 160, 89, 0.28);
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.store-card:hover {
+  transform: translateY(-2px);
+}
+.store-btn-primary {
+  background-color: var(--go-accent-color, #C5A059);
+  color: #111111;
+  transition: all 0.2s ease;
+}
+.store-btn-secondary {
+  background-color: #141416;
+  color: #FFFFFF;
+  transition: all 0.2s ease;
+}
+.spec-chevron {
+  transition: transform 0.22s ease;
+}
+.spec-chevron.open {
+  transform: rotate(180deg);
+}
+.gallery-img-view, .hd-showcase-img {
+  transition: filter 0.22s ease, opacity 0.22s ease, transform 0.25s ease;
+  image-rendering: -webkit-optimize-contrast;
+}
+img {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: high-quality;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+#product-main-img:not(.hidden) {
+  max-height: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+#product-main-img.hidden,
+#product-main-video.hidden,
+#product-main-iframe.hidden {
+  display: none !important;
+}
+#product-main-video:not(.hidden),
+#product-main-iframe:not(.hidden) {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  background-color: #000000 !important;
+  z-index: 5 !important;
+}
+
+/* Smooth side-by-side sliding animation for Product Page Gallery Images */
+@keyframes goSlideInFromRight {
+  0% { opacity: 0.25; transform: translateX(28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes goSlideInFromLeft {
+  0% { opacity: 0.25; transform: translateX(-28px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.go-slide-next {
+  animation: goSlideInFromRight 0.32s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.go-slide-prev {
+  animation: goSlideInFromLeft 0.32s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+
+/* Hero Banner & Collection Poster Uncropped Sizing */
+#img-hero {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: auto !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+#img-col-classic {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+}
+@media (min-width: 768px) {
+  #img-col-classic {
+    object-fit: cover !important;
+    object-position: center 20% !important;
+  }
+}
+
+
+/* Luxury Brand Typography & Logo Styling */
+.brand-luxury-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: 0.12em;
+  background: linear-gradient(135deg, #FFF8E7 0%, #D4AF37 40%, #AA7C11 75%, #F3E5AB 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 2px 14px rgba(212, 175, 55, 0.35);
+  font-weight: 700;
+  text-transform: none !important;
+}
+#main-store-header {
+  position: -webkit-sticky !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 45 !important;
+  width: 100% !important;
+  background-color: rgba(18, 18, 18, 0.96) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.brand-luxury-sub {
+  font-family: 'Montserrat', -apple-system, sans-serif;
+  letter-spacing: 0.32em;
+  font-size: 8px;
+  color: #D4AF37;
+  opacity: 0.9;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.brand-gold-glow {
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.45));
+}
+
+
+/* Original GearOrbit Brand Logo — Enlarged Prominent Styling */
+#img-orig-logo {
+  height: 40px !important;
+  width: auto !important;
+  max-width: 220px !important;
+  object-fit: contain !important;
+  display: block !important;
+  image-rendering: -webkit-optimize-contrast !important;
+  image-rendering: high-quality !important;
+}
+@media (min-width: 640px) {
+  #img-orig-logo {
+    height: 48px !important;
+    max-width: 260px !important;
+  }
+}
+@media (min-width: 768px) {
+  #img-orig-logo {
+    height: 54px !important;
+    max-width: 300px !important;
+  }
+}
+#img-drawer-logo, #img-page-logo {
+  height: 38px !important;
+  width: auto !important;
+  max-width: 200px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+@media (min-width: 640px) {
+  #img-drawer-logo, #img-page-logo {
+    height: 44px !important;
+    max-width: 240px !important;
+  }
+}
+
+
+/* Store-Wide Product Page Bottom 4-Watch Collection Grid */
+#related-products-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+@media (min-width: 640px) {
+  #related-products-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+}
+#related-products-grid > *:nth-child(n+5) {
+  display: none !important;
+}
+
+
+/* Product Page "More Photos" Side-by-Side Horizontal Auto-Sliding Carousel */
+#more-photos-list.more-photos-slider-track {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-behavior: smooth !important;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px !important;
+  width: 100% !important;
+}
+#more-photos-list.more-photos-slider-track::-webkit-scrollbar {
+  height: 5px;
+}
+#more-photos-list.more-photos-slider-track::-webkit-scrollbar-thumb {
+  background: rgba(197, 160, 89, 0.55);
+  border-radius: 9999px;
+}
+.more-photo-slide-card {
+  flex: 0 0 72% !important;
+  max-width: 240px !important;
+  min-width: 190px !important;
+  scroll-snap-align: start;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+@media (min-width: 640px) {
+  .more-photo-slide-card {
+    flex: 0 0 46% !important;
+    max-width: 250px !important;
+  }
+}
+
+#gallery-angle-badge, #gallery-slide-indicator, #sticky-product-bar {
+  display: none !important;
+}
+
+/* ==========================================================================
+   CLEAN SHOPIFY APP EMBED & MODAL LAYERING (100% APP-FRIENDLY)
+   ========================================================================== */
+#cart-drawer-modal,
+#mobile-nav-drawer,
+#search-modal,
+#lightbox-modal {
+  z-index: 2147483640 !important;
+}
+
+/* Guarantee all installed Shopify App Embeds & App Blocks render natively */
+.shopify-app-block,
+[id^="shopify-block-"],
+[class*="uppromote"] {
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+/* Defensive suppression for uninstalled Razorpay Trusted Business review leftovers */
+[id*="razorpay-trusted"],
+[class*="razorpay-trusted"],
+[id*="razorpay_trusted"],
+[class*="razorpay_trusted"],
+[id*="rtb-widget"],
+[class*="rtb-widget"] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   GEARORBIT V34 — LUXURY BLACK & GOLD SKIN FOR DORAN PRODUCT REVIEWS
+   ========================================================================== */
+.gearorbit-doran-zone {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Warm Ivory & Gold (Product Pages) */
+.gearorbit-doran--ivory_gold {
+  background-color: #F6F3EC;
+  color: #16161A;
+  border-top: 1px solid rgba(197, 160, 89, 0.25);
+}
+.gearorbit-doran--ivory_gold .gearorbit-doran-shell {
+  background-color: #EFECE6;
+  border: 1px solid rgba(197, 160, 89, 0.35);
+  box-shadow: 0 12px 32px rgba(15, 15, 18, 0.06);
+}
+.gearorbit-doran--ivory_gold .gearorbit-doran-eyebrow {
+  background-color: rgba(197, 160, 89, 0.14);
+  color: #8F6B24;
+  border: 1px solid rgba(197, 160, 89, 0.4);
+}
+.gearorbit-doran--ivory_gold .gearorbit-doran-heading {
+  color: #141417;
+}
+.gearorbit-doran--ivory_gold .gearorbit-doran-sub {
+  color: #52525B;
+}
+.gearorbit-doran--ivory_gold .gearorbit-doran-placeholder {
+  border-color: rgba(197, 160, 89, 0.55);
+  background-color: rgba(255, 255, 255, 0.55);
+  color: #27272A;
+}
+
+/* Obsidian Black & Gold (Homepage) */
+.gearorbit-doran--dark_gold {
+  background-color: #0F0F12;
+  color: #F8F5EE;
+  border-top: 1px solid rgba(212, 175, 55, 0.22);
+}
+.gearorbit-doran--dark_gold .gearorbit-doran-shell {
+  background: linear-gradient(145deg, #16161B 0%, #101014 100%);
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+.gearorbit-doran--dark_gold .gearorbit-doran-eyebrow {
+  background-color: rgba(212, 175, 55, 0.14);
+  color: #D4AF37;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+}
+.gearorbit-doran--dark_gold .gearorbit-doran-heading {
+  color: #D4AF37;
+}
+.gearorbit-doran--dark_gold .gearorbit-doran-sub {
+  color: #A1A1AA;
+}
+.gearorbit-doran--dark_gold .gearorbit-doran-placeholder {
+  border-color: rgba(212, 175, 55, 0.45);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #E4E4E7;
+}
+
+/* Star Rating Slot under Product Title */
+.gearorbit-doran-rating-slot {
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gearorbit-doran-rating-slot:empty {
+  display: none;
+}
+
+/* Native Doran Widget Theme Harmony (Stars, Buttons, Cards) */
+[class*="doran"],
+[id*="doran"],
+[data-doran-widget] {
+  visibility: visible !important;
+  pointer-events: auto !important;
+  --doran-primary-color: #C5A059;
+  --doran-star-color: #C5A059;
+  --doran-button-bg: #111114;
+  --doran-button-color: #F8F5EE;
+  --doran-border-radius: 12px;
+}
+
+.gearorbit-doran--dark_gold [class*="doran"],
+.gearorbit-doran--dark_gold [id*="doran"] {
+  --doran-primary-color: #D4AF37;
+  --doran-star-color: #D4AF37;
+  --doran-button-bg: #D4AF37;
+  --doran-button-color: #111114;
+}
+
+.gearorbit-doran-zone .shopify-app-block {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* Gold star fill harmony for SVG/icon stars inside Doran blocks */
+.gearorbit-doran-zone [class*="doran"] svg path[fill],
+.gearorbit-doran-rating-slot [class*="doran"] svg path[fill] {
+  transition: opacity 0.2s ease;
+}
+
+/* Luxury rounded button harmony inside Doran container */
+.gearorbit-doran--ivory_gold [class*="doran"] button[class*="write"],
+.gearorbit-doran--ivory_gold [class*="doran"] button[class*="submit"],
+.gearorbit-doran--ivory_gold [class*="doran"] button[class*="primary"] {
+  background-color: #111114 !important;
+  color: #F8F5EE !important;
+  border: 1px solid #C5A059 !important;
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
+}
+.gearorbit-doran--dark_gold [class*="doran"] button[class*="write"],
+.gearorbit-doran--dark_gold [class*="doran"] button[class*="submit"],
+.gearorbit-doran--dark_gold [class*="doran"] button[class*="primary"] {
+  background-color: #D4AF37 !important;
+  color: #111114 !important;
+  border: 1px solid #D4AF37 !important;
+  border-radius: 9999px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+}
+
+/* ==========================================================================
+   GEARORBIT V49 — KEYBOARD FOCUS & ACCESSIBILITY ENHANCEMENTS
+   ========================================================================== */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #D4AF37 !important;
+  outline-offset: 2px !important;
+}

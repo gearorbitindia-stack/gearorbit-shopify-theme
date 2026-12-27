@@ -1,0 +1,183 @@
+<div class="min-h-screen flex flex-col justify-between" style="background-color: #F6F1E9; color: #1A1A1A;">
+  <div>
+    <header id="main-store-header" class="sticky top-0 z-40 bg-[#121212]/95 backdrop-blur-md text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-[#A88948]/30 shadow-lg">
+      <a href="{{ routes.root_url }}" class="text-xs sm:text-sm font-semibold text-[#D4AF37] hover:underline">← Back to Store</a>
+      <a href="{{ routes.root_url }}" class="flex items-center justify-center" title="GearOrbit — Home">
+        <div class="inline-flex flex-col items-center justify-center select-none">
+          <div class="flex items-center gap-2 sm:gap-2.5">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="16" r="13" stroke="url(#logoGoldSearch)" stroke-width="1.8" stroke-dasharray="3 2"/>
+              <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGoldSearch)" stroke-width="1.6"/>
+              <circle cx="16" cy="16" r="5" fill="url(#logoGoldSearch)"/>
+              <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+              <defs>
+                <linearGradient id="logoGoldSearch" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FFF8E7"/>
+                  <stop offset="0.45" stop-color="#D4AF37"/>
+                  <stop offset="1" stop-color="#996515"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span class="brand-luxury-title text-lg sm:text-2xl md:text-[26px] tracking-[0.2em] leading-none">GearOrbit</span>
+          </div>
+          <span class="brand-luxury-sub tracking-[0.38em] text-[8px] sm:text-[9.5px] mt-1">TIMEPIECES • LUXURY</span>
+        </div>
+      </a>
+      <a href="{{ routes.cart_url }}" class="text-xs sm:text-sm text-[#D4AF37] font-bold">Cart ({{ cart.item_count | default: 0 }})</a>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <!-- Search Header & Working Form -->
+      <div class="max-w-2xl mx-auto text-center mb-8 sm:mb-10">
+        <p class="text-[11px] uppercase tracking-[0.24em] font-semibold mb-2" style="color: #A88948;">GearOrbit Collection Finder</p>
+        <h1 class="serif-heading text-2xl sm:text-4xl font-bold mb-3" style="color: #1A1A1A;">Search GearOrbit Timepieces</h1>
+        <p class="text-xs sm:text-sm mb-6" style="color: #4A4640;">Explore SmartTech, Luxe, Sport, Couple, Heritage watches &amp; GearOrbit Tech Hub gadgets.</p>
+
+        <form action="{{ routes.search_url }}" method="get" role="search" class="flex items-stretch gap-2 max-w-xl mx-auto">
+          <input type="hidden" name="type" value="product">
+          <label for="gearorbit-search-input" class="sr-only">Search GearOrbit products</label>
+          <input
+            id="gearorbit-search-input"
+            type="search"
+            name="q"
+            value="{{ search.terms | escape }}"
+            placeholder="Search watches, smart watch, automatic, wheel watch..."
+            autocomplete="off"
+            class="flex-1 px-4 py-3 rounded-full text-sm bg-white border focus:outline-none focus:ring-2"
+            style="border-color: #B59556; color: #1A1A1A; --tw-ring-color: #A88948;"
+          >
+          <button
+            type="submit"
+            class="px-5 sm:px-7 py-3 rounded-full text-xs sm:text-sm font-bold tracking-wide transition hover:opacity-90 shrink-0 cursor-pointer"
+            style="background-color: #A88948; color: #FFFFFF;"
+          >
+            Search
+          </button>
+        </form>
+
+        {% unless search.performed %}
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+            <span class="text-[11px] opacity-70">Popular:</span>
+            <a href="{{ routes.search_url }}?type=product&q=smart+watch" class="px-3 py-1 rounded-full text-[11px] font-medium border bg-white/80 hover:bg-white transition" style="border-color: #B59556; color: #1A1A1A;">Smart Watch</a>
+            <a href="{{ routes.search_url }}?type=product&q=automatic" class="px-3 py-1 rounded-full text-[11px] font-medium border bg-white/80 hover:bg-white transition" style="border-color: #B59556; color: #1A1A1A;">Automatic</a>
+            <a href="{{ routes.search_url }}?type=product&q=car+wheel" class="px-3 py-1 rounded-full text-[11px] font-medium border bg-white/80 hover:bg-white transition" style="border-color: #B59556; color: #1A1A1A;">Car Wheel</a>
+            <a href="{{ routes.search_url }}?type=product&q=couple" class="px-3 py-1 rounded-full text-[11px] font-medium border bg-white/80 hover:bg-white transition" style="border-color: #B59556; color: #1A1A1A;">Couple Sets</a>
+          </div>
+        {% endunless %}
+      </div>
+
+      <!-- Search Results -->
+      {% if search.performed %}
+        {% paginate search.results by 12 %}
+          {% if search.results_count > 0 %}
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-6 border-b" style="border-color: rgba(168, 137, 72, 0.3);">
+              <p class="text-xs sm:text-sm font-medium" style="color: #1A1A1A;">
+                Showing <span class="font-bold" style="color: #A88948;">{{ search.results_count }}</span>
+                {% if search.results_count == 1 %}result{% else %}results{% endif %}
+                for <span class="font-semibold">&ldquo;{{ search.terms | escape }}&rdquo;</span>
+              </p>
+              <a href="{{ routes.root_url }}" class="text-xs font-semibold hover:underline" style="color: #A88948;">← Return to GearOrbit Storefront</a>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              {% for item in search.results %}
+                {% if item.object_type == 'product' %}
+                  {% assign display_mrp = item.compare_at_price %}
+                  {% unless display_mrp and display_mrp > item.price %}
+                    {% assign display_mrp = item.price | plus: 150000 %}
+                  {% endunless %}
+                  <article class="group rounded-2xl overflow-hidden bg-white border transition-all duration-200 hover:shadow-lg flex flex-col" style="border-color: rgba(181, 149, 86, 0.35);">
+                    <a href="{{ item.url }}" class="block relative aspect-square bg-[#FAF8F4] overflow-hidden">
+                      {% if item.featured_image %}
+                        <img
+                          src="{{ item.featured_image | image_url: width: 600 }}"
+                          alt="{{ item.featured_image.alt | default: item.title | escape }}"
+                          loading="lazy"
+                          decoding="async"
+                          class="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                        >
+                      {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-xs" style="color: #A88948;">No Image</div>
+                      {% endif %}
+                      {% unless item.available %}
+                        <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#1A1A1A] text-white">Sold Out</span>
+                      {% endunless %}
+                    </a>
+                    <div class="p-3 sm:p-4 flex flex-col flex-1 justify-between">
+                      <div>
+                        {% if item.vendor != blank %}
+                          <p class="text-[10px] uppercase tracking-wider font-semibold mb-1" style="color: #A88948;">{{ item.vendor | escape }}</p>
+                        {% endif %}
+                        <h2 class="text-xs sm:text-sm font-semibold leading-snug line-clamp-2 mb-2" style="color: #1A1A1A;">
+                          <a href="{{ item.url }}" class="hover:underline">{{ item.title | escape }}</a>
+                        </h2>
+                      </div>
+                      <div class="pt-2 border-t flex items-baseline flex-wrap gap-x-2 gap-y-0.5" style="border-color: rgba(181, 149, 86, 0.2);">
+                        <span class="text-sm sm:text-base font-bold" style="color: #1A1A1A;">{{ item.price | money }}</span>
+                        {% if display_mrp > item.price %}
+                          <span class="text-[11px] sm:text-xs line-through opacity-55" style="color: #4A4640;">{{ display_mrp | money }}</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </article>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            {% if paginate.pages > 1 %}
+              <nav aria-label="Search results pagination" class="mt-10 flex items-center justify-center flex-wrap gap-2">
+                {% if paginate.previous %}
+                  <a href="{{ paginate.previous.url }}" class="px-4 py-2 rounded-full text-xs font-semibold border bg-white hover:opacity-90 transition" style="border-color: #B59556; color: #1A1A1A;">← Prev</a>
+                {% endif %}
+
+                {% for part in paginate.parts %}
+                  {% if part.is_link %}
+                    <a href="{{ part.url }}" class="px-3.5 py-2 rounded-full text-xs font-semibold border bg-white hover:opacity-90 transition" style="border-color: #B59556; color: #1A1A1A;">{{ part.title }}</a>
+                  {% else %}
+                    {% if part.title == paginate.current_page %}
+                      <span aria-current="page" class="px-3.5 py-2 rounded-full text-xs font-bold" style="background-color: #A88948; color: #FFFFFF;">{{ part.title }}</span>
+                    {% else %}
+                      <span class="px-2 py-2 text-xs opacity-60">{{ part.title }}</span>
+                    {% endif %}
+                  {% endif %}
+                {% endfor %}
+
+                {% if paginate.next %}
+                  <a href="{{ paginate.next.url }}" class="px-4 py-2 rounded-full text-xs font-semibold border bg-white hover:opacity-90 transition" style="border-color: #B59556; color: #1A1A1A;">Next →</a>
+                {% endif %}
+              </nav>
+            {% endif %}
+          {% else %}
+            <div class="max-w-lg mx-auto text-center py-12 px-6 rounded-2xl bg-white border" style="border-color: rgba(181, 149, 86, 0.4);">
+              <p class="text-3xl mb-3">⌚</p>
+              <h2 class="serif-heading text-xl sm:text-2xl font-bold mb-2" style="color: #1A1A1A;">No timepieces found</h2>
+              <p class="text-xs sm:text-sm mb-6" style="color: #4A4640;">
+                We couldn&rsquo;t find any matches for <span class="font-semibold">&ldquo;{{ search.terms | escape }}&rdquo;</span>. Try searching with a simpler keyword like <em>smart watch</em>, <em>luxury</em>, or <em>automatic</em>.
+              </p>
+              <a href="{{ routes.root_url }}" class="inline-block px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition hover:opacity-90" style="background-color: #A88948; color: #FFFFFF;">
+                ← Return to GearOrbit Storefront
+              </a>
+            </div>
+          {% endif %}
+        {% endpaginate %}
+      {% else %}
+        <div class="text-center pt-4">
+          <a href="{{ routes.root_url }}" class="inline-block px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition hover:opacity-90" style="background-color: #A88948; color: #FFFFFF;">
+            ← Return to GearOrbit Storefront
+          </a>
+        </div>
+      {% endif %}
+    </main>
+  </div>
+
+  <footer class="py-5 text-center text-[11px] border-t" style="border-color: rgba(181, 149, 86, 0.25); color: #5A554E;">
+    © {{ 'now' | date: '%Y' }} GearOrbit India • Pan-India Free Insured Delivery
+  </footer>
+</div>
+
+{% schema %}
+{
+  "name": "Search Results",
+  "settings": []
+}
+{% endschema %}

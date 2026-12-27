@@ -1,0 +1,1270 @@
+{% comment %}
+  GearOrbit Production Live Storefront (Full-Screen, No Preview Bars)
+{% endcomment %}
+
+<div id="gearorbit-nav-loader" class="hidden fixed top-0 left-0 right-0 h-1 z-[99999] bg-black/40 overflow-hidden pointer-events-none">
+  <div class="h-full w-2/3 bg-gradient-to-r from-[#C5A059] via-[#FFF1B8] to-[#D4AF37] animate-pulse"></div>
+</div>
+<div id="store-frame" data-section-preset="{ section.settings.default_preset | default: settings.theme_preset | default: 'ivory' }" class="w-full min-h-screen store-viewport relative">
+      <!-- STICKY LIGHT APP-STYLE GEARORBIT HEADER -->
+      <div id="main-store-header" class="sticky top-0 z-40 bg-[#FAFAF7]/95 backdrop-blur-md text-[#141416] px-4 sm:px-6 py-3 flex items-center justify-between border-b border-black/5">
+        <div class="flex items-center gap-3">
+          <button id="btn-mobile-menu" type="button" class="p-1.5 rounded-xl text-[#141416] hover:bg-black/5 transition" aria-label="Open menu" title="Menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <button id="btn-header-search" type="button" class="hidden" aria-label="Search"></button>
+        </div>
+
+        <!-- Center GO Monogram + GearOrbit Brandmark (Matches App Screenshot) -->
+        <button id="btn-logo-home" type="button" class="flex items-center gap-2 focus:outline-none py-0.5" title="GearOrbit — Home">
+          <span class="text-xl sm:text-2xl font-black tracking-tighter leading-none" style="color: #B8933B;">GO</span>
+          <span class="flex flex-col items-start text-left leading-tight">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-[#141416]">GearOrbit</span>
+            <span class="text-[8.5px] sm:text-[9.5px] tracking-[0.18em] font-semibold text-zinc-500 uppercase">TIMEPIECES • LUXURY • TECH</span>
+          </span>
+        </button>
+
+        <!-- Right Icons: Bag, Account, Wishlist Heart -->
+        <div class="flex items-center gap-3 sm:gap-4">
+          <a id="btn-header-techhub" href="{{ routes.root_url }}?view=techhub" class="hidden"></a>
+          <button id="btn-header-cart" type="button" class="relative p-1 text-[#141416] hover:opacity-75 transition" aria-label="Cart" title="Your Bag">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+            <span id="cart-badge" class="absolute -top-1 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] rounded-full bg-[#141416] text-[#D4AF37] font-bold">{{ cart.item_count | default: 0 }}</span>
+          </button>
+          <a href="{{ routes.account_url }}" class="p-1 text-[#141416] hover:opacity-75 transition" aria-label="Account" title="Account">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          </a>
+          <button id="go-header-wishlist" type="button" class="relative p-1 text-[#141416] hover:opacity-75 transition" aria-label="Wishlist" title="Wishlist">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+            <span id="go-wishlist-badge" class="hidden absolute -top-1 -right-1.5 min-w-[17px] h-[17px] px-1 flex items-center justify-center text-[10px] rounded-full bg-[#B8933B] text-white font-bold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SLIDE-OUT WHITE APP NAVIGATION DRAWER -->
+      <div id="go-app-drawer-backdrop" class="hidden"></div>
+      <aside id="go-app-drawer" class="hidden" role="dialog" aria-modal="true" aria-label="GearOrbit Navigation">
+        <div class="flex items-center justify-between px-3 pb-4 mb-2 border-b border-black/5">
+          <span class="text-lg font-extrabold tracking-wider text-[#141416]">GEARORBIT</span>
+          <button id="go-drawer-close" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-zinc-500 hover:bg-black/5" aria-label="Close menu">✕</button>
+        </div>
+
+        <nav class="space-y-1">
+          <a href="{{ routes.root_url }}" data-drawer-mode="home" class="go-drawer-item is-active">Home</a>
+
+          <button id="go-drawer-watches-toggle" type="button" class="go-drawer-item justify-between font-semibold text-zinc-600">
+            <span class="flex items-center gap-2">
+              <span id="go-drawer-watches-arrow" class="text-xs transition-transform">⌃</span>
+              <span>Watches</span>
+            </span>
+          </button>
+
+          <div id="go-drawer-watches-list" class="space-y-0.5 pb-2">
+            <a href="{{ routes.root_url }}?view=techhub" data-drawer-mode="techhub" class="go-drawer-item">⚡ GearOrbit Tech Hub</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="all" class="go-drawer-subitem">All watches</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="smarttech" class="go-drawer-subitem">SmartTech Collection</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="women" class="go-drawer-subitem">Women's Watches</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="luxe" class="go-drawer-subitem">Luxe Collection</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="sport" class="go-drawer-subitem">Sport &amp; Active</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="couple" class="go-drawer-subitem">Couple &amp; Gift Sets</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="men" class="go-drawer-subitem">Men's Watches</a>
+            <a href="{{ routes.root_url }}" data-drawer-col="classic" class="go-drawer-subitem">Classic Timepieces</a>
+          </div>
+
+          <div class="pt-2 border-t border-black/5 space-y-0.5">
+            <button id="go-drawer-wishlist" type="button" class="go-drawer-item">Wishlist</button>
+            <a href="{{ routes.cart_url }}" class="go-drawer-item">Your bag</a>
+            <a href="{{ routes.account_url }}" class="go-drawer-item">Account</a>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- WISHLIST MODAL -->
+      <div id="go-wishlist-modal" class="hidden fixed inset-0 z-[9996] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Wishlist">
+        <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col">
+          <div class="flex items-center justify-between pb-3 border-b border-black/10">
+            <h3 class="text-base font-extrabold text-[#141416]">Your Wishlist</h3>
+            <button id="go-wishlist-close" type="button" class="w-8 h-8 rounded-full hover:bg-black/5 text-zinc-600">✕</button>
+          </div>
+          <div id="go-wishlist-items" class="mt-3 space-y-2.5 overflow-y-auto flex-1"></div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: HOMEPAGE PREVIEW (ALL 7 COLLECTIONS)              -->
+      <!-- ========================================================= -->
+      <section id="view-home" class="{% if template.name == 'index' %}block{% else %}hidden{% endif %}">
+        <!-- GEARORBIT V60 APP-STYLE HOMEPAGE SHELL -->
+        <div id="go-app-home-shell" class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8 space-y-5">
+          <!-- 1. GearOrbit / Tech Hub Mode Switcher -->
+          <div class="grid grid-cols-2 gap-3 max-w-xl mx-auto">
+            <button id="go-mode-watches" type="button" class="go-mode-pill is-active">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3"/></svg>
+              <span>GearOrbit</span>
+            </button>
+            <button id="go-mode-techhub" type="button" class="go-mode-pill">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+              <span>Tech Hub</span>
+            </button>
+          </div>
+
+          <!-- 2. Rounded App Search Bar -->
+          <form action="{{ routes.search_url }}" method="get" role="search" class="max-w-2xl mx-auto">
+            <input type="hidden" name="type" value="product">
+            <div class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-black/10 shadow-sm focus-within:border-[#C5A049] transition">
+              <svg class="w-5 h-5 text-[#141416] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input
+                type="search"
+                name="q"
+                placeholder="Search watches, gadgets &amp; brands"
+                autocomplete="off"
+                class="w-full bg-transparent text-sm text-[#141416] placeholder-zinc-400 focus:outline-none"
+              >
+              <button type="submit" aria-label="Search" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#141416] text-white shrink-0">Go</button>
+            </div>
+          </form>
+
+          <!-- 3. Rounded Hero Banner Carousel + Gold Pill Dots -->
+          <div class="max-w-5xl mx-auto">
+            <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] max-h-[340px] rounded-2xl overflow-hidden bg-[#111114] shadow-md">
+              <img id="go-app-hero-img" src="{{ 'hero-banner-1.jpg' | asset_url }}" alt="GearOrbit Featured Banner" class="w-full h-full object-cover transition-opacity duration-300" />
+              <div id="go-app-hero-overlay" class="hidden absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent flex flex-col justify-center px-6 sm:px-10 text-left">
+                <span id="go-app-hero-badge" class="text-[11px] sm:text-xs font-bold tracking-[0.22em] uppercase text-[#D4AF37]">GEARORBIT</span>
+                <h2 id="go-app-hero-title" class="text-2xl sm:text-4xl font-black text-white tracking-tight mt-1">TECH HUB</h2>
+                <p id="go-app-hero-sub" class="text-[11px] sm:text-sm font-medium text-zinc-200 tracking-wider uppercase mt-1">THE LUXURY GADGET COLLECTION</p>
+              </div>
+            </div>
+            <div id="go-app-hero-dots" class="flex items-center justify-center gap-1.5 mt-3"></div>
+          </div>
+
+          <!-- 4. Shop by Collection Horizontal Pill Chips -->
+          <div>
+            <h2 id="go-app-col-section-title" class="text-base sm:text-lg font-extrabold text-[#141416] mb-3">Shop by collection</h2>
+            <div id="go-app-col-chips" class="flex items-center gap-2.5 overflow-x-auto go-no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- 5. App-Style Product Grid (2-col Mobile, 4-col Desktop) -->
+          <div class="pt-1">
+            <div class="flex items-baseline justify-between mb-3.5">
+              <h2 id="go-app-grid-heading" class="text-lg sm:text-2xl font-extrabold text-[#141416]">Featured watches</h2>
+              <span id="go-app-grid-count" class="text-xs font-semibold text-zinc-500"></span>
+            </div>
+            <div id="go-app-product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
+          </div>
+        </div>
+
+        <!-- Legacy Dark Hero & Static Collection Grid hidden (kept in DOM for backward JS compatibility) -->
+        <div class="hidden" aria-hidden="true">
+        <!-- High-Quality 3-Poster Auto-Sliding Hero Carousel -->
+        <div class="relative bg-[#0B0B0D] text-center overflow-hidden group" id="hero-slider-container">
+          <div class="relative w-full overflow-hidden bg-black aspect-[16/9] sm:aspect-[16/9] md:aspect-[2.1/1] max-h-[560px] flex items-center justify-center">
+            <img id="img-hero" src="{{ 'img-hero.jpg' | asset_url }}" alt="GearOrbit Luxury Watches" class="w-full h-full object-cover transition-opacity duration-500 mx-auto block" />
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0B0B0D] via-black/20 to-black/40 pointer-events-none"></div>
+
+            <!-- Slide Arrows (Desktop & Mobile) -->
+            <button type="button" id="btn-hero-prev" class="slider-arrow absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-sm sm:text-base font-bold border border-amber-500/50 shadow-2xl z-20 transition hover:scale-110" title="Previous poster">
+              ‹
+            </button>
+            <button type="button" id="btn-hero-next" class="slider-arrow absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-sm sm:text-base font-bold border border-amber-500/50 shadow-2xl z-20 transition hover:scale-110" title="Next poster">
+              ›
+            </button>
+
+            <!-- Slide Dots Indicator over Poster -->
+            <div id="hero-slide-dots" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+              <button type="button" data-hero-dot="0" class="w-6 h-2 rounded-full bg-amber-500 shadow transition-all duration-300" title="Poster 1"></button>
+              <button type="button" data-hero-dot="1" class="w-2 h-2 rounded-full bg-white/50 hover:bg-white transition-all duration-300" title="Poster 2"></button>
+              <button type="button" data-hero-dot="2" class="w-2 h-2 rounded-full bg-white/50 hover:bg-white transition-all duration-300" title="Poster 3"></button>
+            </div>
+          </div>
+
+          <div class="px-4 py-6 relative z-10 flex flex-col items-center max-w-2xl mx-auto">
+            <button id="btn-hero-explore" type="button" class="store-btn-primary px-8 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-xl tracking-wider uppercase transition hover:scale-105 mb-3.5">
+              {{ section.settings.hero_cta_label | default: "Explore Collections" | escape }}
+            </button>
+            <h2 id="hero-slider-headline" class="serif-heading text-xl sm:text-3xl md:text-4xl tracking-widest uppercase font-bold text-white border-b border-amber-500/40 pb-2.5 w-full">
+              TIMELESS STYLE. MODERN LIVING.
+            </h2>
+            <p id="hero-slider-subtext" class="text-xs sm:text-sm text-zinc-300 mt-2 font-medium tracking-wide">
+              Mastercrafted Skeleton Chronographs &amp; Haute Horology.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4-Pillar Luxury Trust Bar (Desktop & Mobile) -->
+        <div class="bg-[#121215] border-y border-amber-500/20 px-4 sm:px-8 py-3.5">
+          <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-xs text-zinc-300">
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-amber-400 font-bold text-base">🚚</span>
+              <span class="font-semibold text-[11px] sm:text-xs">Free Insured Pan-India Delivery</span>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-amber-400 font-bold text-base">🛡️</span>
+              <span class="font-semibold text-[11px] sm:text-xs">7-Day Easy Replacement &amp; Return</span>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-amber-400 font-bold text-base">💎</span>
+              <span class="font-semibold text-[11px] sm:text-xs">100% Quality Inspected Movements</span>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-amber-400 font-bold text-base">🔒</span>
+              <span class="font-semibold text-[11px] sm:text-xs">RBI &amp; PCI-DSS Secure Payments</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collection Banners Container (Responsive 2-col Desktop, 1-col Mobile) -->
+        <div id="home-body-section" class="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-3">
+            <div>
+              <h2 class="serif-heading text-xl sm:text-2xl md:text-3xl font-bold tracking-wide uppercase text-[#D4AF37]">{{ section.settings.collections_heading | default: 'Shop By Collection (7 Categories)' | escape }}</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">{{ section.settings.collections_subheading | default: 'Explore each category to discover precision mechanical, automatic & smart timepieces' | escape }}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+            <!-- 1. SmartTech Collection Card -->
+            <a href="{% if collections['smarttech-collection'] != blank %}{{ collections['smarttech-collection'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop SmartTech Collection" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="smarttech" data-goto="collection">
+              <div class="overflow-hidden aspect-[16/10] bg-black">
+                <img id="img-col-smarttech" src="{{ 'img-col-smarttech.jpg' | asset_url }}" alt="SmartTech Collection" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+              </div>
+              <div class="p-4 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+                <span class="collection-card-title text-xs sm:text-sm font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                  SMARTTECH COLLECTION →
+                </span>
+                <span id="count-col-smarttech" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+              </div>
+            </a>
+
+            <!-- 2. Luxe Collection Card -->
+            <a href="{% if collections['luxe-collection'] != blank %}{{ collections['luxe-collection'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop Luxe Collection" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="luxe" data-goto="collection">
+              <div class="overflow-hidden aspect-[16/10] bg-black">
+                <img id="img-col-luxe" src="{{ 'img-col-luxe.jpg' | asset_url }}" alt="Luxe Collection" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+              </div>
+              <div class="p-4 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+                <span class="collection-card-title text-xs sm:text-sm font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                  LUXE COLLECTION →
+                </span>
+                <span id="count-col-luxe" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+              </div>
+            </a>
+
+            <!-- 3. Sport & Active Collection Card -->
+            <a href="{% if collections['sport-active'] != blank %}{{ collections['sport-active'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop Sport & Active Collection" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="sport" data-goto="collection">
+              <div class="overflow-hidden aspect-[16/10] bg-black">
+                <img id="img-col-sport" src="{{ 'img-col-sport.jpg' | asset_url }}" alt="Sport & Active Collection" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+              </div>
+              <div class="p-4 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+                <span class="collection-card-title text-xs sm:text-sm font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                  SPORT &amp; ACTIVE →
+                </span>
+                <span id="count-col-sport" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+              </div>
+            </a>
+
+            <!-- 4. Couple & Gift Sets Card -->
+            <a href="{% if collections['couple-gift-sets'] != blank %}{{ collections['couple-gift-sets'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop Couple & Gift Sets" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="couple" data-goto="collection">
+              <div class="overflow-hidden aspect-[16/10] bg-black">
+                <img id="img-col-couple" src="{{ 'img-col-couple.jpg' | asset_url }}" alt="Couple & Gift Sets" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+              </div>
+              <div class="p-4 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+                <span class="collection-card-title text-xs sm:text-sm font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                  COUPLE &amp; GIFT SETS →
+                </span>
+                <span id="count-col-couple" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+              </div>
+            </a>
+
+            <!-- 5. Women's Watches Card -->
+            <a href="{% if collections['womens-watches'] != blank %}{{ collections['womens-watches'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop Women's Watches" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="women" data-goto="collection">
+              <div class="overflow-hidden aspect-[16/10] bg-black">
+                <img id="img-col-women" src="{{ 'img-col-women.jpg' | asset_url }}" alt="Women's Watches" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+              </div>
+              <div class="p-4 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+                <span class="collection-card-title text-xs sm:text-sm font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                  WOMEN'S WATCHES →
+                </span>
+                <span id="count-col-women" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+              </div>
+            </a>
+
+            <!-- 6. Men's Watches Card -->
+            <a href="{% if collections['mens-watches'] != blank %}{{ collections['mens-watches'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop Men's Watches" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="men" data-goto="collection">
+              <div class="overflow-hidden aspect-[16/10] bg-black">
+                <img id="img-col-men" src="{{ 'img-col-men.jpg' | asset_url }}" alt="Men's Watches" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+              </div>
+              <div class="p-4 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+                <span class="collection-card-title text-xs sm:text-sm font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                  MEN'S WATCHES →
+                </span>
+                <span id="count-col-men" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+              </div>
+            </a>
+          </div>
+
+          <!-- 7. Classic Timepieces Full Card (Natural Aspect Ratio: Full Poster & Title Visible) -->
+          <a href="{% if collections['classic-timepieces'] != blank %}{{ collections['classic-timepieces'].url }}{% else %}{{ routes.collections_url }}{% endif %}" aria-label="Shop Classic Timepieces — The Heritage Collection" class="store-card block rounded-2xl overflow-hidden border cursor-pointer group transition hover:shadow-2xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]" data-collection="classic" data-goto="collection">
+            <div class="overflow-hidden aspect-[16/10] sm:aspect-[16/9] md:aspect-[1.85/1] bg-black">
+              <img id="img-col-classic" src="{{ 'img-col-classic.jpg' | asset_url }}" alt="Classic Timepieces — The Heritage Collection" class="w-full h-full object-cover sm:object-contain md:object-cover transition duration-300 group-hover:scale-105" style="object-position: center top;" />
+            </div>
+            <div class="p-4 sm:p-5 flex items-center justify-between bg-zinc-900/90 border-t border-amber-500/20">
+              <span class="collection-card-title text-xs sm:text-sm md:text-base font-bold tracking-wider uppercase text-[#D4AF37] group-hover:underline">
+                CLASSIC TIMEPIECES — THE HERITAGE COLLECTION →
+              </span>
+              <span id="count-col-classic" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">View All Products</span>
+            </div>
+          </a>
+
+          <!-- MODERN LUXURY CRAFTSMANSHIP & BRAND EXCELLENCE SHOWCASE -->
+          <div class="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#151419] via-[#0E0E12] to-[#17130C] p-6 sm:p-10 my-8 shadow-2xl">
+            <div class="text-center max-w-2xl mx-auto mb-7">
+              <span class="inline-block px-3.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.25em] bg-amber-500/15 text-[#D4AF37] border border-amber-500/35 mb-3">
+                ✦ THE GEARORBIT HOROLOGY STANDARD ✦
+              </span>
+              <div id="stat-100-heading" class="serif-heading text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[#D4AF37] drop-shadow">
+                100% Precision
+              </div>
+              <p class="text-xs sm:text-sm md:text-base font-semibold tracking-[0.16em] uppercase text-zinc-200 mt-1.5">
+                Timeless Elegance, Engineered for Modern Distinction.
+              </p>
+              <p class="text-xs text-zinc-400 mt-2 leading-relaxed">
+                Every timepiece undergoes multi-stage horological inspection for movement accuracy, case finish, and strap comfort before leaving our vault.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              <div class="rounded-2xl p-4 bg-white/[0.04] border border-amber-500/25 hover:border-amber-500/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl sm:text-2xl font-extrabold text-[#D4AF37] serif-heading">100%</span>
+                  <span class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-sm">💎</span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white">Quality Inspected</h4>
+                <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Precision quartz, automatic &amp; AMOLED movements with hardened glass.</p>
+              </div>
+
+              <div class="rounded-2xl p-4 bg-white/[0.04] border border-amber-500/25 hover:border-amber-500/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl sm:text-2xl font-extrabold text-[#D4AF37] serif-heading">24–48h</span>
+                  <span class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-sm">🚀</span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white">Express Dispatch</h4>
+                <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">100% free insured doorstep delivery across all pin codes in India.</p>
+              </div>
+
+              <div class="rounded-2xl p-4 bg-white/[0.04] border border-amber-500/25 hover:border-amber-500/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl sm:text-2xl font-extrabold text-[#D4AF37] serif-heading">7-Day</span>
+                  <span class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-sm">🛡️</span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white">Easy Return Policy</h4>
+                <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Hassle-free 7-day replacement &amp; return guarantee on unused items.</p>
+              </div>
+
+              <div class="rounded-2xl p-4 bg-white/[0.04] border border-amber-500/25 hover:border-amber-500/60 transition flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xl sm:text-2xl font-extrabold text-[#D4AF37] serif-heading">4.9 ★</span>
+                  <span class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-sm">👑</span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white">Luxury Packaging</h4>
+                <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">Signature presentation box ready for personal collection or gifting.</p>
+              </div>
+            </div>
+          </div>
+
+
+          <!-- ========================================================= -->
+          <!-- DEDICATED SEPARATE ELECTRONICS ZONE: GEARORBIT TECH HUB   -->
+          <!-- ========================================================= -->
+          {%- unless section.settings.show_techhub_banner == false -%}
+          <div id="home-techhub-banner" class="my-8 rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#16161B] via-[#111115] to-[#0B0B0E] shadow-2xl relative overflow-hidden">
+            <!-- 3-Slide Auto-Sliding Luxury Electronics & Gadgets Showcase -->
+            <div id="home-techhub-slider" class="relative w-full aspect-[16/9] sm:aspect-[21/9] max-h-[340px] overflow-hidden bg-black group">
+              <a href="{{ routes.root_url }}?view=techhub" target="_blank" rel="noopener noreferrer" class="block w-full h-full relative">
+                <img
+                  id="home-techhub-slide-img"
+                  src="{% if section.settings.techhub_poster_image != blank %}{{ section.settings.techhub_poster_image | image_url: width: 1400 }}{% else %}{{ 'img-techhub-slide-1.jpg' | asset_url }}{% endif %}"
+                  data-slide-0="{% if section.settings.techhub_poster_image != blank %}{{ section.settings.techhub_poster_image | image_url: width: 1400 }}{% else %}{{ 'img-techhub-slide-1.jpg' | asset_url }}{% endif %}"
+                  data-slide-1="{{ 'img-techhub-slide-2.jpg' | asset_url }}"
+                  data-slide-2="{{ 'img-techhub-slide-3.jpg' | asset_url }}"
+                  alt="GearOrbit Tech Hub — Electronics &amp; Smart Gadgets"
+                  class="w-full h-full object-cover object-center transition-opacity duration-500 block"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#111115] via-[#111115]/20 to-black/20 pointer-events-none"></div>
+              </a>
+              <button type="button" id="btn-th-home-prev" aria-label="Previous electronics poster" class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 text-[#D4AF37] border border-[#D4AF37]/40 flex items-center justify-center text-sm font-bold z-10 transition">‹</button>
+              <button type="button" id="btn-th-home-next" aria-label="Next electronics poster" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 text-[#D4AF37] border border-[#D4AF37]/40 flex items-center justify-center text-sm font-bold z-10 transition">›</button>
+              <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm">
+                <button type="button" data-th-home-dot="0" aria-label="Poster 1" class="w-5 h-1.5 rounded-full bg-[#D4AF37] transition-all"></button>
+                <button type="button" data-th-home-dot="1" aria-label="Poster 2" class="w-1.5 h-1.5 rounded-full bg-white/50 transition-all"></button>
+                <button type="button" data-th-home-dot="2" aria-label="Poster 3" class="w-1.5 h-1.5 rounded-full bg-white/50 transition-all"></button>
+              </div>
+            </div>
+
+            <!-- Card Content & CTA -->
+            <div class="p-5 sm:p-8 pt-4 sm:pt-5 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div class="space-y-3 max-w-2xl">
+                <h3 class="serif-heading text-2xl sm:text-3xl font-bold text-[#D4AF37] tracking-wide">
+                  {{ section.settings.techhub_heading | default: "GearOrbit Tech Hub" | escape }}
+                </h3>
+                <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                  Explore curated electronics &amp; gadgets — mobile accessories, GPS trackers, smart projectors, audio &amp; cameras, backed by our insured free pan-India delivery (15 to 20 days).
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-200 border border-white/10">📱 Mobile Accessories</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-200 border border-white/10">📍 GPS &amp; Trackers</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-200 border border-white/10">🎬 Projectors &amp; Audio</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/5 text-zinc-200 border border-white/10">⚡ Smart Gadgets &amp; Cameras</span>
+                </div>
+              </div>
+              <div class="shrink-0 flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center gap-2.5">
+                <a id="btn-home-open-techhub" href="{{ routes.root_url }}?view=techhub" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-6 py-3 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider bg-[#D4AF37] text-[#111114] hover:bg-[#e2be4b] shadow-lg transition transform hover:scale-[1.02] no-underline">
+                  Explore Tech Hub ↗
+                </a>
+                <span id="home-techhub-count-note" class="text-[11px] text-zinc-400 text-center">
+                  Electronics &amp; Gadgets Catalog
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {%- endunless -%}
+
+          {%- unless section.settings.show_faq_section == false -%}
+          <!-- MODERN REDESIGNED 5-ITEM FREQUENTLY ASKED QUESTIONS SECTION -->
+          </div>
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-10">
+<div class="max-w-3xl mx-auto pt-2 pb-4">
+            <div class="text-center mb-6">
+              <span class="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] bg-amber-500/15 text-[#D4AF37] border border-amber-500/30 mb-2">
+                ✦ CONCIERGE &amp; SUPPORT ✦
+              </span>
+              <h3 class="serif-heading text-2xl sm:text-3xl font-bold text-[#D4AF37] uppercase tracking-wide">{{ section.settings.faq_heading | default: "Frequently Asked Questions" | escape }}</h3>
+              <p class="text-xs text-zinc-400 mt-1">Everything you need to know about GearOrbit timepieces, shipping &amp; our 15 to 20 days guarantee</p>
+            </div>
+
+            <div id="faq-container" class="space-y-3">
+              <!-- FAQ 1 -->
+              <div class="rounded-2xl border border-amber-500/30 bg-[#141418] hover:border-amber-500/55 transition overflow-hidden shadow-md">
+                <button type="button" class="faq-toggle w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-white hover:text-[#D4AF37] transition" data-faq="1">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[#D4AF37] text-[11px] font-extrabold flex items-center justify-center shrink-0">01</span>
+                    <span>What sets GearOrbit Watches apart from other brands?</span>
+                  </div>
+                  <span id="faq-icon-1" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-xs text-amber-400 shrink-0 transition-transform duration-200 rotate-180">▾</span>
+                </button>
+                <div id="faq-ans-1" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-0 text-xs text-zinc-300 leading-relaxed border-t border-white/5">
+                  Every GearOrbit timepiece pairs precision quartz, automatic mechanical, or AMOLED smart movements with scratch-resistant mineral glass, 316L stainless steel or comfort-grade straps, and free insured pan-India delivery.
+                </div>
+              </div>
+
+              <!-- FAQ 2 -->
+              <div class="rounded-2xl border border-amber-500/30 bg-[#141418] hover:border-amber-500/55 transition overflow-hidden shadow-md">
+                <button type="button" class="faq-toggle w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-white hover:text-[#D4AF37] transition" data-faq="2">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[#D4AF37] text-[11px] font-extrabold flex items-center justify-center shrink-0">02</span>
+                    <span>What warranty &amp; replacement policy do GearOrbit Watches come with?</span>
+                  </div>
+                  <span id="faq-icon-2" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-xs text-amber-400 shrink-0 transition-transform duration-200 rotate-180">▾</span>
+                </button>
+                <div id="faq-ans-2" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-0 text-xs text-zinc-300 leading-relaxed border-t border-white/5">
+                  We offer a 7-day hassle-free replacement &amp; return policy for unused items in original packaging with tags attached, backed by dedicated support at <a href="mailto:support@gearorbitindia.com" class="text-[#D4AF37] underline">support@gearorbitindia.com</a> (Monday to Saturday, 10 AM–7 PM IST).
+                </div>
+              </div>
+
+              <!-- FAQ 3 -->
+              <div class="rounded-2xl border border-amber-500/30 bg-[#141418] hover:border-amber-500/55 transition overflow-hidden shadow-md">
+                <button type="button" class="faq-toggle w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-white hover:text-[#D4AF37] transition" data-faq="3">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[#D4AF37] text-[11px] font-extrabold flex items-center justify-center shrink-0">03</span>
+                    <span>How long does shipping take across India, and are there any delivery charges?</span>
+                  </div>
+                  <span id="faq-icon-3" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-xs text-amber-400 shrink-0 transition-transform duration-200">▾</span>
+                </button>
+                <div id="faq-ans-3" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-0 text-xs text-zinc-300 leading-relaxed border-t border-white/5">
+                  Shipping is 100% FREE and fully insured across all pin codes in India. Orders are dispatched within 24–48 hours from our warehouse and delivered within 15 to 20 days with live tracking updates via SMS and email.
+                </div>
+              </div>
+
+              <!-- FAQ 4 -->
+              <div class="rounded-2xl border border-amber-500/30 bg-[#141418] hover:border-amber-500/55 transition overflow-hidden shadow-md">
+                <button type="button" class="faq-toggle w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-white hover:text-[#D4AF37] transition" data-faq="4">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[#D4AF37] text-[11px] font-extrabold flex items-center justify-center shrink-0">04</span>
+                    <span>Are GearOrbit watches water-resistant and compatible with Android &amp; iPhone?</span>
+                  </div>
+                  <span id="faq-icon-4" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-xs text-amber-400 shrink-0 transition-transform duration-200">▾</span>
+                </button>
+                <div id="faq-ans-4" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-0 text-xs text-zinc-300 leading-relaxed border-t border-white/5">
+                  Yes! All GearOrbit SmartTech watches pair effortlessly with both Android smartphones and Apple iPhones (iOS) via Bluetooth and feature IP67/IP68 sweat and splash resistance. Our analog, mechanical, and luxury watches feature 3ATM daily water resistance.
+                </div>
+              </div>
+
+              <!-- FAQ 5 -->
+              <div class="rounded-2xl border border-amber-500/30 bg-[#141418] hover:border-amber-500/55 transition overflow-hidden shadow-md">
+                <button type="button" class="faq-toggle w-full p-4 sm:p-5 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-white hover:text-[#D4AF37] transition" data-faq="5">
+                  <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 text-[#D4AF37] text-[11px] font-extrabold flex items-center justify-center shrink-0">05</span>
+                    <span>What payment methods do you accept, and how do I track or return my order?</span>
+                  </div>
+                  <span id="faq-icon-5" class="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-xs text-amber-400 shrink-0 transition-transform duration-200">▾</span>
+                </button>
+                <div id="faq-ans-5" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-0 text-xs text-zinc-300 leading-relaxed border-t border-white/5">
+                  We support all secure payment options including UPI (Google Pay, PhonePe, Paytm), Debit &amp; Credit Cards (Visa, Mastercard, RuPay, Amex), Net Banking, and Shop Pay. For instant order assistance or returns, email us anytime at <a href="mailto:support@gearorbitindia.com" class="text-[#D4AF37] underline">support@gearorbitindia.com</a>.
+                </div>
+              </div>
+            </div>
+          </div>
+          {%- endunless -%}
+        </div>
+              </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: COLLECTION PAGE PREVIEW (ALL CATEGORY PRODUCTS)   -->
+      <!-- ========================================================= -->
+      <section id="view-collection" class="{% if template.name == 'collection' or template.name == 'list-collections' %}block{% else %}hidden{% endif %}">
+        <!-- Dark Collection Header Banner -->
+        <div class="bg-[#0B0B0E] py-6 px-4 sm:px-8 border-b border-white/10">
+          <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-center sm:text-left">
+              <p id="collection-banner-breadcrumb" class="text-xs mb-1">
+                Home / SmartTech Collection
+              </p>
+              <h2 id="collection-banner-title" class="serif-heading text-2xl sm:text-3xl font-semibold tracking-wide">
+                SmartTech Collection
+              </h2>
+              <p id="collection-banner-subtitle" class="text-xs text-zinc-400 mt-1">
+                Bluetooth calling, AMOLED displays, heart-rate &amp; fitness tracking smartwatches.
+              </p>
+            </div>
+            <img id="collection-hero-thumb" src="" alt="Collection Banner" class="w-28 h-20 object-cover rounded-lg border border-amber-500/30 shadow-md" />
+          </div>
+        </div>
+
+        <!-- Collection Switcher Pills (Switch between all 7 Categories!) -->
+        <div class="px-4 sm:px-8 pt-4 pb-2 border-b border-black/10">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider opacity-70">Select Category:</span>
+            <button id="btn-back-home-collections" type="button" class="text-xs font-semibold underline opacity-85 hover:opacity-100">
+              ← Back to Homepage Collections
+            </button>
+          </div>
+          <div id="collection-switcher-bar" class="flex flex-wrap gap-1.5 pb-1">
+            <!-- Populated by JS for all 7 collections -->
+          </div>
+        </div>
+
+        <!-- Filter & Sort Bar -->
+        <div class="px-4 sm:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="font-medium opacity-75">Filter by:</span>
+            <button type="button" class="filter-chip px-2.5 py-1 rounded-full border text-xs font-medium" data-filter="all">All</button>
+            <button type="button" class="filter-chip px-2.5 py-1 rounded-full border text-xs" data-filter="under1000">Under ₹1,000</button>
+            <button type="button" class="filter-chip px-2.5 py-1 rounded-full border text-xs" data-filter="luxury">Luxury Series</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <label for="sort-select" class="opacity-75">Sort by:</label>
+            <select id="sort-select" class="store-card px-2.5 py-1 rounded border text-xs bg-transparent">
+              <option value="featured">Featured</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+
+
+        <!-- Product Grid -->
+        <div id="collection-grid" class="px-4 sm:px-8 py-4 grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5 pb-10">
+          <!-- Populated dynamically by JS based on active collection -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: PRODUCT PAGE PREVIEW (VARIANT PHOTOS + MORE PHOTOS DROPDOWN) -->
+      <!-- ========================================================= -->
+      <!-- ========================================================= -->
+      <!-- DEDICATED STANDALONE PAGE: GEARORBIT TECH HUB (GADGETS)   -->
+      <!-- ========================================================= -->
+      <section id="view-techhub" class="hidden min-h-[75vh]">
+        <!-- Tech Hub Luxury Obsidian & Gold Hero Header with 3-Slide HD Poster Carousel -->
+        <div class="bg-gradient-to-br from-[#0F0F13] via-[#15151B] to-[#0A0A0D] text-white px-4 sm:px-8 py-7 sm:py-9 border-b border-amber-500/25">
+          <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+                <a href="{{ routes.root_url }}" id="btn-techhub-back-home" class="underline hover:text-[#D4AF37] transition">← Go to GearOrbit Watch Store</a>
+                <span>/</span>
+                <span class="text-[#D4AF37] font-semibold">GearOrbit Tech Hub</span>
+              </div>
+              <h1 class="serif-heading text-2xl sm:text-4xl font-bold text-[#D4AF37] tracking-wide">
+                GearOrbit Tech Hub
+              </h1>
+              <p id="techhub-banner-subtitle" class="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
+                Mobile accessories, GPS trackers, smart projectors, audio &amp; cameras — backed by free insured pan-India delivery (15 to 20 days).
+              </p>
+              <div class="pt-1">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-amber-500/30 text-xs">
+                  <span class="text-[#D4AF37] font-extrabold text-sm" id="techhub-total-count">...</span>
+                  <span class="text-zinc-300 font-medium">Electronics &amp; Gadgets Available</span>
+                </div>
+              </div>
+            </div>
+            <div class="shrink-0 w-full sm:w-72 md:w-80">
+              <div class="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-[#D4AF37]/40 shadow-xl bg-black">
+                <img
+                  id="page-techhub-slide-img"
+                  src="{{ 'img-techhub-slide-1.jpg' | asset_url }}"
+                  data-slide-0="{{ 'img-techhub-slide-1.jpg' | asset_url }}"
+                  data-slide-1="{{ 'img-techhub-slide-2.jpg' | asset_url }}"
+                  data-slide-2="{{ 'img-techhub-slide-3.jpg' | asset_url }}"
+                  alt="GearOrbit Tech Hub — Electronics &amp; Gadgets"
+                  class="w-full h-full object-cover transition-opacity duration-500 block"
+                  decoding="async"
+                />
+                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm">
+                  <button type="button" data-th-page-dot="0" aria-label="Slide 1" class="w-4 h-1.5 rounded-full bg-[#D4AF37] transition-all"></button>
+                  <button type="button" data-th-page-dot="1" aria-label="Slide 2" class="w-1.5 h-1.5 rounded-full bg-white/50 transition-all"></button>
+                  <button type="button" data-th-page-dot="2" aria-label="Slide 3" class="w-1.5 h-1.5 rounded-full bg-white/50 transition-all"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tech Hub 4 Sub-Collections & Price/Sort Bar (NO Tablets/Laptops, NO Watch Categories) -->
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 pt-5 pb-3 border-b border-black/10 space-y-3">
+          <div id="techhub-subcat-bar" class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider opacity-75 mr-1">Sub-Collections:</span>
+            <button type="button" class="techhub-sub-chip px-3.5 py-1.5 rounded-full border text-xs font-semibold transition" data-tech-sub="all">All Electronics</button>
+            <button type="button" class="techhub-sub-chip px-3.5 py-1.5 rounded-full border text-xs font-medium transition" data-tech-sub="mobile">📱 Mobile Accessories</button>
+            <button type="button" class="techhub-sub-chip px-3.5 py-1.5 rounded-full border text-xs font-medium transition" data-tech-sub="gps">📍 GPS &amp; Trackers</button>
+            <button type="button" class="techhub-sub-chip px-3.5 py-1.5 rounded-full border text-xs font-medium transition" data-tech-sub="audio">🎬 Projectors &amp; Audio</button>
+            <button type="button" class="techhub-sub-chip px-3.5 py-1.5 rounded-full border text-xs font-medium transition" data-tech-sub="gadgets">⚡ Smart Gadgets &amp; Cameras</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-medium opacity-75">Price:</span>
+              <button type="button" class="techhub-price-chip px-2.5 py-1 rounded-full border text-xs font-medium" data-tech-price="all">All Prices</button>
+              <button type="button" class="techhub-price-chip px-2.5 py-1 rounded-full border text-xs" data-tech-price="under1000">Under ₹1,000</button>
+              <button type="button" class="techhub-price-chip px-2.5 py-1 rounded-full border text-xs" data-tech-price="premium">₹1,000+</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="techhub-sort-select" class="opacity-75 font-medium">Sort:</label>
+              <select id="techhub-sort-select" class="store-card px-2.5 py-1 rounded-lg border text-xs bg-transparent">
+                <option value="featured">Featured</option>
+                <option value="low">Price: Low to High</option>
+                <option value="high">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Electronics Product Grid (100% Gadgets Only) -->
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 py-6">
+          <div id="techhub-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            <!-- Populated strictly with Tech Hub electronics -->
+          </div>
+        </div>
+      </section>
+
+      <section id="view-product" class="{% if template.name == 'product' %}block{% else %}hidden{% endif %} px-4 sm:px-8 py-6 sm:py-8 pb-20">
+        <!-- Top Navigation Breadcrumb Bar -->
+        <div class="mb-5 pb-3 border-b border-black/10 flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-back-to-collection" type="button" class="px-3 py-1.5 rounded-lg border border-black/15 text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 transition">
+            <span>← Back to <span id="back-collection-name">Collection</span></span>
+          </button>
+          <span id="product-collection-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-amber-500/40">
+            SmartTech Collection
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
+          <!-- Left: TOP VARIANT PHOTO GALLERY (Shows the product's Color Variants in HD) -->
+          <div class="md:col-span-6 flex flex-col items-center">
+            <div class="relative w-full rounded-2xl p-0 border border-amber-500/35 overflow-hidden shadow-md bg-transparent">
+              <div class="w-full aspect-square overflow-hidden relative cursor-zoom-in p-0 m-0" id="main-img-zoom-trigger" title="Click to view Full HD image">
+                <img id="product-main-img" src="" alt="GearOrbit Watch" class="w-full h-full object-cover block gallery-img-view" />
+                <video id="product-main-video" class="hidden w-full h-full object-cover bg-black cursor-default" controls playsinline preload="metadata"></video>
+                <iframe id="product-main-iframe" class="hidden w-full h-full bg-black" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+              </div>
+
+              <!-- Video / Photo Mode Switcher Pill (Overlaid at Top Center when product has a Video) -->
+              <div id="product-media-mode-bar" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1 p-1 rounded-full bg-zinc-900/90 border border-amber-500/40 text-[11px] font-semibold shadow-md">
+                <button type="button" id="btn-mode-video" class="px-3 py-1 rounded-full flex items-center gap-1 transition bg-amber-500 text-zinc-950 font-bold">
+                  <span>▶</span><span id="label-video-count">Video (1)</span>
+                </button>
+                <button type="button" id="btn-mode-photos" class="px-3 py-1 rounded-full flex items-center gap-1 transition text-zinc-200 hover:text-white">
+                  <span>🖼️</span><span>Photos</span>
+                </button>
+              </div>
+
+              <!-- Slide Dots Indicator (Overlaid cleanly at Bottom of Photo) -->
+              <div id="product-slide-dots" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-sm flex items-center justify-center gap-1.5 flex-wrap"></div>
+
+              <button id="btn-prev-img" type="button" class="slider-arrow absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shadow z-10" title="Previous photo">
+                ‹
+              </button>
+              <button id="btn-next-img" type="button" class="slider-arrow absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shadow z-10" title="Next photo">
+                ›
+              </button>
+            </div>
+
+            <!-- Variant Thumbnail Strip (Synced with Variant Dropdown) -->
+            <div class="w-full mt-3">
+              <p class="text-[11px] text-center opacity-75 mb-1.5 font-medium">
+                Variant Photos (Tap a variant thumbnail or select from dropdown):
+              </p>
+              <div id="product-thumb-strip" class="flex items-center justify-center gap-2.5 flex-wrap">
+                <!-- Populated by JS with distinct variant thumbnails -->
+              </div>
+              <div class="text-center mt-2">
+                <button id="btn-jump-more-photos" type="button" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 transition">
+                  <span>📸 View All Default &amp; Showcase HD Photos (<span id="jump-more-photos-count">6</span>) in "More Photos" Drop-Down ↓</span>
+                </button>
+              </div>
+            </div>
+
+            </div>
+
+          <!-- Right: THIS PRODUCT'S DETAILS, VARIANT SELECTOR & COLLAPSIBLE SPEC + MORE PHOTOS DROPDOWNS -->
+          <div class="md:col-span-6 space-y-4">
+            <div>
+              <span id="product-series-label" class="text-[11px] uppercase tracking-widest font-semibold opacity-70">GearOrbit • SmartTech Collection</span>
+              <h2 id="product-main-title" class="serif-heading text-2xl sm:text-3xl font-bold leading-snug mt-0.5">
+                GearOrbit Smart Watch With 1.43-inch AMOLED Display And Blood Glucose Monitoring
+              </h2>
+              <!-- Doran Star Rating / Product @app Blocks Slot (Right Under Title) -->
+              <div id="shopify-product-app-blocks" class="shopify-app-block-container gearorbit-doran-rating-slot mt-1.5">
+                {% for block in section.blocks %}
+                  {% case block.type %}
+                    {% when '@app' %}
+                      {% render block %}
+                  {% endcase %}
+                {% endfor %}
+              </div>
+              <div id="product-main-price" class="text-base sm:text-lg font-bold mt-2 pb-3 border-b border-black/10">
+                Rs. 2,199.00
+              </div>
+            </div>
+
+            <!-- Colorway / Variant / Gift Card Value Selector -->
+            <div>
+              <label id="colorway-select-label" for="colorway-select" class="block text-xs font-medium mb-1 opacity-80">Available Color / Variant</label>
+              <select id="colorway-select" class="store-card w-full px-3 py-2 rounded-lg border text-xs sm:text-sm font-medium bg-transparent">
+                <option value="0">Black</option>
+              </select>
+            </div>
+
+
+
+            <!-- Quantity + Add to Cart & Buy It Now -->
+            <div class="product-form shopify-product-form space-y-2.5 pt-1" data-product-form>
+              <div class="flex items-center gap-3">
+                <div class="store-card flex items-center rounded-full border px-2 py-1">
+                  <button id="btn-qty-minus" type="button" class="w-7 h-7 rounded-full font-bold text-sm">−</button>
+                  <span id="qty-value" class="px-3 text-xs font-semibold">1</span>
+                  <button id="btn-qty-plus" type="button" class="w-7 h-7 rounded-full font-bold text-sm">+</button>
+                </div>
+                <button id="btn-add-cart" type="button" name="add" class="store-btn-primary product-form__submit flex-1 py-2.5 px-5 rounded-full text-xs sm:text-sm font-semibold shadow">
+                  Add to cart
+                </button>
+              </div>
+
+              <button id="btn-buy-now" type="button" class="store-btn-secondary shopify-payment-button__button w-full py-2.5 px-5 rounded-full text-xs sm:text-sm font-semibold shadow">
+                Buy it now
+              </button>
+
+            </div>
+
+            <!-- Short Lead Overview Paragraph -->
+            <p id="product-main-desc" class="text-xs leading-relaxed opacity-90">
+              Engineered with a vibrant 1.43-inch AMOLED screen and comprehensive wellness sensors, this GearOrbit SmartTech wearable tracks your daily vitals, workouts, and calls with crystal-clear legibility.
+            </p>
+
+            <!-- ======================================================= -->
+            <!-- COLLAPSIBLE DROP-DOWN ACCORDIONS (SPECS + MORE PHOTOS!) -->
+            <!-- ======================================================= -->
+            <div id="specs-section-anchor" class="pt-2 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                  Specifications &amp; More Photos (Click Drop-Down to Open)
+                </span>
+                <button id="btn-toggle-all-specs" type="button" class="text-[11px] font-semibold underline opacity-85 hover:opacity-100">
+                  Expand All Specs
+                </button>
+              </div>
+
+              <div id="spec-accordions-wrapper" class="store-card rounded-xl border divide-y divide-black/10 overflow-hidden">
+
+                <!-- 1. MORE PHOTOS (HD PRODUCT SHOWCASE & DEFAULT IMAGES) DROP-DOWN -->
+                <div id="spec-item-morephotos" class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="morephotos">
+                    <span class="flex items-center gap-2">
+                      <span>📸 More Photos</span>
+                      <span id="more-photos-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 border border-amber-500/40">
+                        HD Gallery
+                      </span>
+                    </span>
+                    <span id="chev-morephotos" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-morephotos" class="hidden px-3.5 pb-4 text-xs space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                      <p class="text-[11px] opacity-80">
+                        Side-by-Side HD Showcase (Auto-sliding • Tap any photo for Full-Screen HD):
+                      </p>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="btn-morephotos-prev" class="slider-arrow w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border border-amber-500/40 shadow" title="Previous Photo">‹</button>
+                        <button type="button" id="btn-morephotos-next" class="slider-arrow w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border border-amber-500/40 shadow" title="Next Photo">›</button>
+                      </div>
+                    </div>
+                    <div id="more-photos-list" class="more-photos-slider-track">
+                      <!-- Populated dynamically with all extra product.images + body_html <img> side-by-side! -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. Key Features Drop-Down -->
+                <div class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="features">
+                    <span>Key Features</span>
+                    <span id="chev-features" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-features" class="hidden px-3.5 pb-3.5 text-xs space-y-1.5 opacity-90">
+                    <ul id="spec-list-features" class="list-disc pl-4 space-y-1.5 leading-relaxed">
+                      <!-- Populated by JS -->
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- 3. Main Benefits Drop-Down -->
+                <div class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="benefits">
+                    <span>Main Benefits</span>
+                    <span id="chev-benefits" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-benefits" class="hidden px-3.5 pb-3.5 text-xs space-y-1.5 opacity-90">
+                    <ul id="spec-list-benefits" class="list-disc pl-4 space-y-1.5 leading-relaxed">
+                      <!-- Populated by JS -->
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- 4. Technical Specifications Drop-Down -->
+                <div class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="tech">
+                    <span>Technical Specifications</span>
+                    <span id="chev-tech" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-tech" class="hidden px-3.5 pb-3.5 text-xs opacity-90">
+                    <div id="spec-table-tech" class="rounded-lg border border-black/10 divide-y divide-black/10 overflow-hidden">
+                      <span id="spec-collection" class="hidden"></span>
+                      <span id="spec-movement" class="hidden"></span>
+                      <span id="spec-strap" class="hidden"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 5. Product Care Instructions Drop-Down -->
+                <div class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="care">
+                    <span>Product Care Instructions</span>
+                    <span id="chev-care" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-care" class="hidden px-3.5 pb-3.5 text-xs leading-relaxed opacity-90">
+                    <p id="spec-text-care"></p>
+                  </div>
+                </div>
+
+                <!-- 6. Return policy Drop-Down -->
+                <div class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="return">
+                    <span>Return policy</span>
+                    <span id="chev-return" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-return" class="hidden px-3.5 pb-3.5 text-xs leading-relaxed opacity-90">
+                    7-day return &amp; replacement policy for unused items in original condition and packaging with tags attached. Contact <a href="mailto:support@gearorbitindia.com" class="underline font-bold text-amber-800">support@gearorbitindia.com</a> to initiate a return.
+                  </div>
+                </div>
+
+                <!-- 7. Shipping Drop-Down -->
+                <div class="spec-item">
+                  <button type="button" class="spec-dropdown-btn w-full px-3.5 py-3 flex items-center justify-between text-left text-xs sm:text-sm font-bold" data-spec="shipping">
+                    <span>Shipping</span>
+                    <span id="chev-shipping" class="spec-chevron text-xs">▾</span>
+                  </button>
+                  <div id="panel-shipping" class="hidden px-3.5 pb-3.5 text-xs leading-relaxed opacity-90">
+                    Free Insured Pan-India Delivery on all orders. Dispatched within 24–48 hours and delivered within 15 to 20 days with live SMS &amp; email order tracking.
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- COLLECTION-MATCHED 4 RELATED WATCHES -->
+        <div id="related-products-section" class="mt-10 pt-6 border-t border-black/10 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest opacity-70">More From This Collection</span>
+              <h3 id="related-collection-heading" class="serif-heading text-lg sm:text-xl font-bold uppercase">You May Also Like</h3>
+            </div>
+            <button type="button" id="btn-view-all-related-col" class="px-3 py-1.5 rounded-full text-[11px] font-bold border border-amber-500/40 hover:opacity-90 transition">
+              View All →
+            </button>
+          </div>
+          <div id="related-products-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: STORE POLICY & INFORMATION PAGES VIEW             -->
+      <!-- ========================================================= -->
+      <section id="view-page" class="{% if template.name == 'page' %}block{% else %}hidden{% endif %} px-4 sm:px-8 py-6 sm:py-10 pb-16">
+        <div class="max-w-3xl mx-auto">
+          <div class="mb-5 pb-3 border-b border-black/10 flex flex-wrap items-center justify-between gap-2">
+            <button id="btn-back-from-page" type="button" class="px-3 py-1.5 rounded-lg border border-black/15 text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 transition">
+              ← Back to Storefront
+            </button>
+            <div class="flex items-center gap-2.5 bg-[#121212] px-3.5 py-1.5 rounded-xl border border-amber-500/40">
+              <div class="inline-flex flex-col items-center justify-center select-none">
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="13" stroke="url(#logoGoldPol)" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGoldPol)" stroke-width="1.6"/>
+                <circle cx="16" cy="16" r="5" fill="url(#logoGoldPol)"/>
+                <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+                <defs>
+                  <linearGradient id="logoGoldPol" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF8E7"/>
+                    <stop offset="0.45" stop-color="#D4AF37"/>
+                    <stop offset="1" stop-color="#996515"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="brand-luxury-title text-sm sm:text-base tracking-[0.18em] leading-none">GearOrbit</span>
+            </div>
+            <span class="brand-luxury-sub tracking-[0.32em] text-[7px] sm:text-[8px] mt-0.5">TIMEPIECES • LUXURY</span>
+          </div>
+            </div>
+          </div>
+
+          <div class="store-card rounded-2xl p-5 sm:p-8 border shadow-sm">
+            <h1 id="policy-page-title" class="serif-heading text-2xl sm:text-3xl font-bold mb-4 pb-3 border-b border-black/10">
+              Terms and Conditions
+            </h1>
+            <div id="policy-page-body" class="text-xs sm:text-sm leading-relaxed space-y-3 opacity-90">
+            </div>
+          </div>
+
+          <!-- Quick Switcher for All Store Pages -->
+          <div class="mt-6 pt-4 border-t border-black/10">
+            <p class="text-[11px] font-bold uppercase tracking-wider opacity-70 mb-2.5">All Store Policies &amp; Pages:</p>
+            <div class="flex flex-wrap gap-2">
+              <a href="/pages/terms-and-conditions" data-policy-page="terms" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">Terms and Conditions</a>
+              <a href="/pages/privacy-policy" data-policy-page="privacy" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">Privacy Policy</a>
+              <a href="/pages/cancellation-refund-policy" data-policy-page="cancellation" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">Cancellation and Refund</a>
+              <a href="/pages/shipping-policy" data-policy-page="shipping" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">Shipping and Exchange</a>
+              <a href="/pages/return-refund-policy" data-policy-page="return" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">Return &amp; Refund Policy</a>
+              <a href="/pages/contact-us" data-policy-page="contact" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">Contact Us</a>
+              <a href="/pages/about-us" data-policy-page="about" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 hover:bg-amber-500/15 transition">About Us</a>
+              <a href="/pages/submit-a-ticket" data-policy-page="ticket" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#C5A059] text-zinc-950 border border-amber-500/50 hover:opacity-90 transition">🎫 Submit a ticket</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHOPIFY FOOTER -->
+      <footer class="bg-[#0B0B0E] text-white px-4 sm:px-8 py-8 border-t border-white/10">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div class="inline-flex flex-col items-center justify-center select-none">
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <svg class="w-6 h-6 sm:w-7 sm:h-7 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="13" stroke="url(#logoGoldFtr)" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGoldFtr)" stroke-width="1.6"/>
+                <circle cx="16" cy="16" r="5" fill="url(#logoGoldFtr)"/>
+                <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+                <defs>
+                  <linearGradient id="logoGoldFtr" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF8E7"/>
+                    <stop offset="0.45" stop-color="#D4AF37"/>
+                    <stop offset="1" stop-color="#996515"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="brand-luxury-title text-base sm:text-xl tracking-[0.2em] leading-none">GearOrbit</span>
+            </div>
+            <span id="footer-brand-subtitle" class="brand-luxury-sub tracking-[0.35em] text-[7.5px] sm:text-[8.5px] mt-0.5">TIMEPIECES • LUXURY</span>
+          </div>
+            <div id="footer-newsletter-heading" class="serif-heading text-lg sm:text-xl text-[#E6E1D6] sm:border-l sm:border-white/15 sm:pl-4">{{ section.settings.newsletter_heading | default: 'join the smart circle' | escape }}</div>
+          </div>
+          <div class="w-full sm:w-auto">
+            {%- form 'customer', id: 'gearorbit-newsletter-form', class: 'flex flex-col gap-1.5 w-full sm:w-auto' -%}
+              <input type="hidden" name="contact[tags]" value="newsletter">
+              <label for="gearorbit-newsletter-email" class="text-[11px] font-medium text-zinc-300">
+                Email address for GearOrbit updates &amp; releases
+              </label>
+              <div class="flex items-center gap-2 w-full sm:w-auto">
+                <input
+                  id="gearorbit-newsletter-email"
+                  type="email"
+                  name="contact[email]"
+                  value="{{ form.email | escape }}"
+                  required
+                  autocomplete="email"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  aria-required="true"
+                  {% if form.errors %}aria-invalid="true" aria-describedby="gearorbit-newsletter-error"{% endif %}
+                  placeholder="you@example.com"
+                  class="px-3.5 py-2 rounded-full bg-white text-zinc-900 text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                />
+                <button
+                  id="btn-newsletter-submit"
+                  type="submit"
+                  aria-label="Subscribe to GearOrbit newsletter"
+                  class="px-3.5 h-8 rounded-full bg-[#C5A059] hover:bg-[#D4AF37] text-zinc-950 font-bold text-xs flex items-center justify-center shrink-0 transition"
+                >
+                  Join →
+                </button>
+              </div>
+              <p id="gearorbit-newsletter-client-error" role="alert" class="hidden text-[11px] text-red-400 font-medium"></p>
+              {%- if form.posted_successfully? -%}
+                <p id="gearorbit-newsletter-success" role="status" class="text-[11px] text-emerald-400 font-medium">
+                  Thanks for signing up! If email confirmation is enabled, please check your inbox to confirm your subscription.
+                </p>
+              {%- endif -%}
+              {%- if form.errors -%}
+                <div id="gearorbit-newsletter-error" role="alert" class="text-[11px] text-red-400 font-medium">
+                  {{ form.errors | default_errors }}
+                </div>
+              {%- endif -%}
+            {%- endform -%}
+          </div>
+        </div>
+
+        <!-- STORE POLICIES & QUICK LINKS (REQUIRED FOR BANKING & PAYMENT PARTNERS) -->
+        <div class="py-5 border-b border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-zinc-300">
+          <a href="/pages/terms-and-conditions" data-policy-page="terms" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>Terms and Conditions</span>
+          </a>
+          <a href="/pages/privacy-policy" data-policy-page="privacy" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>Privacy Policy</span>
+          </a>
+          <a href="/pages/cancellation-refund-policy" data-policy-page="cancellation" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>Cancellation and Refund</span>
+          </a>
+          <a href="/pages/shipping-policy" data-policy-page="shipping" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>Shipping and Exchange</span>
+          </a>
+          <a href="/pages/return-refund-policy" data-policy-page="return" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>Return &amp; Refund Policy</span>
+          </a>
+          <a href="/pages/contact-us" data-policy-page="contact" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>Contact Us</span>
+          </a>
+          <a href="/pages/about-us" data-policy-page="about" class="hover:text-[#D4AF37] transition flex items-center gap-1.5">
+            <span>•</span><span>About Us</span>
+          </a>
+          <a href="/pages/submit-a-ticket" data-policy-page="ticket" class="text-[#D4AF37] font-semibold hover:underline transition flex items-center gap-1.5">
+            <span>•</span><span>Submit a ticket</span>
+          </a>
+        </div>
+
+        <div class="pt-4 flex flex-wrap items-center justify-between text-[11px] text-zinc-400 gap-2">
+          <span>© 2026 GearOrbit, Powered by Shopify</span>
+        </div>
+      </footer>
+</div>
+
+  <!-- HD LIGHTBOX MODAL FOR FULL-SCREEN PHOTO INSPECTION -->
+  <div id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Full screen product image" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <div class="max-w-3xl w-full flex items-center justify-between text-white mb-2">
+      <span id="lightbox-caption" class="text-xs sm:text-sm font-semibold truncate">HD Product Photo</span>
+      <button id="btn-close-lightbox" type="button" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">✕ Close HD View</button>
+    </div>
+    <div class="max-w-3xl w-full max-h-[85vh] overflow-hidden rounded-2xl p-0 flex items-center justify-center shadow-2xl">
+      <img id="lightbox-img" src="" alt="Full HD View" class="w-full h-full object-cover mx-auto rounded-2xl block" />
+    </div>
+  </div>
+
+<!-- SLIDE-OUT MOBILE & DESKTOP NAVIGATION DRAWER -->
+<div id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Store navigation menu" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex">
+  <div class="w-72 max-w-[82vw] bg-[#121214] text-white h-full p-5 flex flex-col justify-between border-r border-amber-500/25 shadow-2xl overflow-y-auto">
+    <div class="space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center">
+          <div class="inline-flex flex-col items-center justify-center select-none">
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="13" stroke="url(#logoGoldDrw)" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGoldDrw)" stroke-width="1.6"/>
+                <circle cx="16" cy="16" r="5" fill="url(#logoGoldDrw)"/>
+                <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+                <defs>
+                  <linearGradient id="logoGoldDrw" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF8E7"/>
+                    <stop offset="0.45" stop-color="#D4AF37"/>
+                    <stop offset="1" stop-color="#996515"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="brand-luxury-title text-sm sm:text-base tracking-[0.18em] leading-none">GearOrbit</span>
+            </div>
+            <span class="brand-luxury-sub tracking-[0.32em] text-[7px] sm:text-[8px] mt-0.5">TIMEPIECES • LUXURY</span>
+          </div>
+        </div>
+        <button id="btn-close-drawer" type="button" aria-label="Close navigation menu" class="text-zinc-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <nav class="flex flex-col gap-1.5 text-xs sm:text-sm font-medium">
+        <button type="button" data-drawer-nav="home" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>🏠 Home</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="smarttech" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>⌚ SmartTech Collection</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="luxe" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>✨ Luxe Collection</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="sport" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>🏃 Sport &amp; Active</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="couple" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>🎁 Couple &amp; Gift Sets</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="women" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>💎 Women's Watches</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="men" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>👔 Men's Watches</span><span>→</span>
+        </button>
+        <button type="button" data-drawer-nav="classic" class="text-left px-3 py-2.5 rounded-lg hover:bg-white/10 transition flex items-center justify-between">
+          <span>🏛️ Classic Timepieces</span><span>→</span>
+        </button>
+        <a href="{{ routes.root_url }}?view=techhub" target="_blank" rel="noopener noreferrer" class="text-left px-3 py-2.5 mt-1.5 rounded-lg bg-amber-500/15 text-[#D4AF37] border border-amber-500/35 hover:bg-amber-500/25 transition flex items-center justify-between font-semibold no-underline">
+          <span>⚡ GearOrbit Tech Hub</span><span>↗</span>
+        </a>
+      </nav>
+
+      <div class="pt-3 border-t border-white/10 space-y-1">
+        <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]/80 mb-1">Policies &amp; Support</p>
+        <a href="/pages/about-us" data-policy-page="about" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">About Us</a>
+        <a href="/pages/contact-us" data-policy-page="contact" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">Contact Us</a>
+        <a href="/pages/shipping-policy" data-policy-page="shipping" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">Shipping and Exchange</a>
+        <a href="/pages/cancellation-refund-policy" data-policy-page="cancellation" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">Cancellation and Refund</a>
+        <a href="/pages/return-refund-policy" data-policy-page="return" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">Return &amp; Refund Policy</a>
+        <a href="/pages/privacy-policy" data-policy-page="privacy" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">Privacy Policy</a>
+        <a href="/pages/terms-and-conditions" data-policy-page="terms" class="block px-3 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 hover:text-white transition">Terms and Conditions</a>
+        <a href="/pages/submit-a-ticket" data-policy-page="ticket" class="block px-3 py-2 mt-1 rounded-lg text-xs font-bold bg-amber-500/20 text-[#D4AF37] border border-amber-500/40 hover:bg-amber-500/30 transition">🎫 Submit a ticket</a>
+      </div>
+    </div>
+    <div class="pt-4 border-t border-white/10 text-[11px] text-zinc-400">
+      🚚 Free Insured Pan-India Delivery
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-amber-500 text-zinc-950 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl">
+  Added to cart!
+</div>
+
+<!-- COMPACT FLOATING TECH HUB ICON (OPENS IN NEW TAB) -->
+<a
+  id="gearorbit-floating-techhub"
+  href="{{ routes.root_url }}?view=techhub"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="Open GearOrbit Tech Hub in a new tab"
+  title="GearOrbit Tech Hub — Electronics & Gadgets"
+  class="fixed bottom-5 right-4 z-40 inline-flex items-center gap-1.5 pl-2.5 pr-3 py-2 rounded-full bg-[#111114]/95 text-[#D4AF37] border border-[#D4AF37]/70 shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md hover:scale-105 hover:bg-[#19191f] transition-all duration-200 no-underline"
+>
+  <span class="w-6 h-6 rounded-full bg-gradient-to-br from-[#F4D675] via-[#D4AF37] to-[#9A721E] text-[#111114] flex items-center justify-center text-xs font-black shadow-inner shrink-0">⚡</span>
+  <span id="floating-techhub-label" class="text-[11px] font-extrabold tracking-wide uppercase leading-none text-[#F8F5EE]">Tech Hub</span>
+</a>
+
+{% render 'gearorbit-modals' %}
+
+{% schema %}
+{
+  "name": "GearOrbit Luxury Hybrid",
+  "tag": "section",
+  "class": "gearorbit-live-storefront",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Hero Section"
+    },
+    {
+      "type": "text",
+      "id": "hero_cta_label",
+      "label": "Hero Button Text",
+      "default": "Explore Collections"
+    },
+    {
+      "type": "header",
+      "content": "Collections & Brand Sections"
+    },
+    {
+      "type": "text",
+      "id": "collections_heading",
+      "label": "Collections Section Heading",
+      "default": "Shop By Collection (7 Categories)"
+    },
+    {
+      "type": "text",
+      "id": "collections_subheading",
+      "label": "Collections Section Subheading",
+      "default": "Explore each category to discover precision mechanical, automatic & smart timepieces"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_techhub_banner",
+      "label": "Show GearOrbit Tech Hub Section on Homepage",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "techhub_heading",
+      "label": "Tech Hub Section Heading",
+      "default": "GearOrbit Tech Hub"
+    },
+    {
+      "type": "image_picker",
+      "id": "techhub_poster_image",
+      "label": "Tech Hub Poster Image (Optional Override)"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_faq_section",
+      "label": "Show Frequently Asked Questions",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "faq_heading",
+      "label": "FAQ Section Heading",
+      "default": "Frequently Asked Questions"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_heading",
+      "label": "Footer Newsletter Heading",
+      "default": "join the smart circle"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
+  "presets": [
+    {
+      "name": "GearOrbit Luxury Hybrid"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,112 @@
+{%- liquid
+  assign style_mode = section.settings.theme_style | default: 'ivory_gold'
+  assign has_blocks = false
+  if section.blocks.size > 0
+    assign has_blocks = true
+  endif
+-%}
+
+{%- if has_blocks or request.design_mode -%}
+<section
+  id="gearorbit-reviews-{{ section.id }}"
+  class="gearorbit-doran-zone gearorbit-doran--{{ style_mode }} w-full py-10 sm:py-14 px-4 sm:px-8"
+  data-doran-theme="{{ style_mode }}"
+>
+  <div class="max-w-6xl mx-auto">
+    <div class="gearorbit-doran-shell rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-10">
+      {%- if section.settings.show_header -%}
+        <div class="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
+          {%- if section.settings.eyebrow_text != blank -%}
+            <span class="gearorbit-doran-eyebrow inline-block px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] mb-2.5">
+              {{ section.settings.eyebrow_text }}
+            </span>
+          {%- endif -%}
+          {%- if section.settings.heading_text != blank -%}
+            <h2 class="gearorbit-doran-heading serif-heading text-2xl sm:text-3xl font-bold tracking-wide">
+              {{ section.settings.heading_text }}
+            </h2>
+          {%- endif -%}
+          {%- if section.settings.subheading_text != blank -%}
+            <p class="gearorbit-doran-sub text-xs sm:text-sm mt-1.5 leading-relaxed">
+              {{ section.settings.subheading_text }}
+            </p>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
+      <div class="gearorbit-doran-blocks space-y-6">
+        {%- for block in section.blocks -%}
+          <div class="gearorbit-doran-block-item" {{ block.shopify_attributes }}>
+            {% render block %}
+          </div>
+        {%- endfor -%}
+
+        {%- if section.blocks.size == 0 and request.design_mode -%}
+          <div class="gearorbit-doran-placeholder rounded-xl p-6 text-center border border-dashed">
+            <p class="text-xs sm:text-sm font-bold tracking-wide uppercase mb-1">
+              Doran Product Reviews Ready
+            </p>
+            <p class="text-xs opacity-80 max-w-md mx-auto">
+              In the Theme Editor sidebar, click <strong>+ Add block &rarr; Apps &rarr; Doran Product Reviews</strong> to place your review widget or carousel here. This placeholder is automatically hidden on your live store until a block is added.
+            </p>
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Customer Reviews",
+  "tag": "section",
+  "class": "section-doran-reviews",
+  "settings": [
+    {
+      "type": "select",
+      "id": "theme_style",
+      "label": "Luxury Surface Style",
+      "default": "ivory_gold",
+      "options": [
+        { "value": "ivory_gold", "label": "Warm Ivory & Gold (Product Pages)" },
+        { "value": "dark_gold", "label": "Obsidian Black & Gold (Homepage)" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_header",
+      "label": "Show GearOrbit Section Heading",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "eyebrow_text",
+      "label": "Eyebrow Label",
+      "default": "✦ VERIFIED CLIENTELE ✦"
+    },
+    {
+      "type": "text",
+      "id": "heading_text",
+      "label": "Heading",
+      "default": "Customer Reviews & Q&A"
+    },
+    {
+      "type": "text",
+      "id": "subheading_text",
+      "label": "Subheading",
+      "default": "Authentic ratings and feedback from GearOrbit timepiece owners across India."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Customer Reviews"
+    }
+  ]
+}
+{% endschema %}

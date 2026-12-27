@@ -1,0 +1,99 @@
+<div class="min-h-screen flex flex-col justify-between" style="background-color: {{ settings.page_bg_color | default: '#F6F3EC' }}; color: #181715;">
+  <div>
+
+    <header id="main-store-header" class="sticky top-0 z-40 bg-[#121212]/95 backdrop-blur-md text-white px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-amber-500/25 shadow-lg">
+      <a href="{{ routes.root_url }}" class="text-xs sm:text-sm font-semibold text-[#D4AF37] hover:underline">
+        ← Back to Store
+      </a>
+      <a href="{{ routes.root_url }}" class="flex items-center justify-center group" title="GearOrbit — Home">
+        <div class="inline-flex flex-col items-center justify-center select-none">
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <svg class="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="13" stroke="url(#logoGoldMainPageHdr)" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGoldMainPageHdr)" stroke-width="1.6"/>
+                <circle cx="16" cy="16" r="5" fill="url(#logoGoldMainPageHdr)"/>
+                <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+                <defs>
+                  <linearGradient id="logoGoldMainPageHdr" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF8E7"/>
+                    <stop offset="0.45" stop-color="#D4AF37"/>
+                    <stop offset="1" stop-color="#996515"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="brand-luxury-title text-lg sm:text-2xl md:text-[26px] tracking-[0.2em] leading-none">GearOrbit</span>
+            </div>
+            <span class="brand-luxury-sub tracking-[0.38em] text-[8px] sm:text-[9.5px] mt-1">TIMEPIECES • LUXURY</span>
+          </div>
+        <span class="sr-only">GearOrbit</span>
+      </a>
+      <a href="{{ routes.cart_url }}" class="text-xs text-zinc-300 hover:text-white">
+        Cart ({{ cart.item_count | default: 0 }})
+      </a>
+    </header>
+
+    <div class="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+      <div class="mb-6 pb-4 border-b border-black/15">
+        <span class="text-[11px] uppercase tracking-widest font-semibold text-amber-800">GearOrbit Official Store Policy &amp; Information</span>
+        <h1 class="serif-heading text-2xl sm:text-4xl font-bold mt-1">{{ page.title }}</h1>
+      </div>
+
+      <div class="store-card rounded-2xl p-5 sm:p-8 border text-xs sm:text-sm leading-relaxed space-y-4" style="background-color: {{ settings.card_bg_color | default: '#EFECE6' }}; border-color: rgba(197, 160, 89, 0.3);">
+        {% if page.content != blank %}
+          <div class="prose max-w-none space-y-3">
+            {{ page.content | replace: 'gearorbitindia@gmail.com', 'support@gearorbitindia.com' | replace: 'biswarups2020@gmail.com', 'support@gearorbitindia.com' }}
+          </div>
+        {% else %}
+          <p>Welcome to <strong>GearOrbit</strong>. For any assistance regarding {{ page.title }}, orders, shipping, cancellations, or refunds, please contact our customer support team at <strong>support@gearorbitindia.com</strong> / <strong>support@gearorbitindia.com</strong> (Monday to Saturday, 10:00 AM – 7:00 PM IST).</p>
+        {% endif %}
+      </div>
+
+      <div class="mt-8 text-center">
+        <a href="{{ routes.root_url }}" class="inline-block px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow" style="background-color: {{ settings.accent_color | default: '#C5A059' }}; color: #111111;">
+          ← Return to GearOrbit Storefront
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-[#0B0B0E] text-white px-4 sm:px-8 py-8 border-t border-white/10">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zinc-300 pb-4 border-b border-white/10">
+      <a href="/pages/terms-and-conditions" class="hover:text-[#D4AF37] underline">Terms and Conditions</a>
+      <a href="/pages/privacy-policy" class="hover:text-[#D4AF37] underline">Privacy Policy</a>
+      <a href="/pages/cancellation-refund-policy" class="hover:text-[#D4AF37] underline">Cancellation and Refund</a>
+      <a href="/pages/shipping-policy" class="hover:text-[#D4AF37] underline">Shipping and Exchange</a>
+      <a href="/pages/return-refund-policy" class="hover:text-[#D4AF37] underline">Return &amp; Refund Policy</a>
+      <a href="/pages/contact-us" class="hover:text-[#D4AF37] underline">Contact Us</a>
+      <a href="/pages/about-us" class="hover:text-[#D4AF37] underline">About Us</a>
+      <a href="/pages/submit-a-ticket" class="text-[#D4AF37] font-semibold hover:underline">Submit a ticket</a>
+    </div>
+    <div class="pt-4 flex flex-col items-center justify-center gap-2 text-center text-[11px] text-zinc-400">
+      <div class="inline-flex flex-col items-center justify-center select-none">
+            <div class="flex items-center gap-2 sm:gap-2.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6 brand-gold-glow shrink-0" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="16" r="13" stroke="url(#logoGoldMainPageFtr)" stroke-width="1.8" stroke-dasharray="3 2"/>
+                <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-28 16 16)" stroke="url(#logoGoldMainPageFtr)" stroke-width="1.6"/>
+                <circle cx="16" cy="16" r="5" fill="url(#logoGoldMainPageFtr)"/>
+                <circle cx="27" cy="11" r="2.2" fill="#FFF8E7"/>
+                <defs>
+                  <linearGradient id="logoGoldMainPageFtr" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#FFF8E7"/>
+                    <stop offset="0.45" stop-color="#D4AF37"/>
+                    <stop offset="1" stop-color="#996515"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="brand-luxury-title text-sm sm:text-base tracking-[0.18em] leading-none">GearOrbit</span>
+            </div>
+            <span class="brand-luxury-sub tracking-[0.32em] text-[7px] sm:text-[8px] mt-0.5">TIMEPIECES • LUXURY</span>
+          </div>
+      <span>© 2026 GearOrbit, Powered by Shopify</span>
+    </div>
+  </footer>
+</div>
+{% schema %}
+{
+  "name": "main-page",
+  "settings": []
+}
+{% endschema %}
