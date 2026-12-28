@@ -160,7 +160,7 @@
     };
   </script>
 </head>
-<body class="min-h-screen flex flex-col m-0 p-0">
+<body class="min-h-screen flex flex-col m-0 p-0{% if template.name == 'product' %} go-product-page{% endif %}">
   <main id="MainContent" role="main" tabindex="-1" class="flex-1 w-full">
     {{ content_for_layout }}
   </main>
