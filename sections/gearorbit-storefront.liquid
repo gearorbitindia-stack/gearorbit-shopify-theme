@@ -670,6 +670,10 @@
       </section>
 
       <section id="view-product" class="{% if template.name == 'product' %}block{% else %}hidden{% endif %} px-4 sm:px-8 py-6 sm:py-8 pb-20">
+        <div class="go-product-cta">
+          <button type="button" data-go-product-action="btn-add-cart">Add to Cart</button>
+          <button type="button" data-go-product-action="btn-buy-now">Buy Now</button>
+        </div>
         <!-- Top Navigation Breadcrumb Bar -->
         <div class="mb-5 pb-3 border-b border-black/10 flex flex-wrap items-center justify-between gap-2">
           <button id="btn-back-to-collection" type="button" class="px-3 py-1.5 rounded-lg border border-black/15 text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 transition">
@@ -685,7 +689,7 @@
           <div class="md:col-span-6 flex flex-col items-center">
             <div class="relative w-full rounded-2xl p-0 border border-amber-500/35 overflow-hidden shadow-md bg-transparent">
               <div class="w-full aspect-square overflow-hidden relative cursor-zoom-in p-0 m-0" id="main-img-zoom-trigger" title="Click to view Full HD image">
-                <img id="product-main-img" src="" alt="GearOrbit Watch" class="w-full h-full object-cover block gallery-img-view" />
+                <img id="product-main-img"{% if product and product.featured_image %} src="{{ product.featured_image | image_url: width: 1000 }}"{% endif %} alt="{% if product %}{{ product.title | escape }}{% else %}GearOrbit{% endif %}" class="w-full h-full object-cover block gallery-img-view" />
                 <video id="product-main-video" class="hidden w-full h-full object-cover bg-black cursor-default" controls playsinline preload="metadata"></video>
                 <iframe id="product-main-iframe" class="hidden w-full h-full bg-black" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
               </div>
@@ -731,9 +735,9 @@
           <!-- Right: THIS PRODUCT'S DETAILS, VARIANT SELECTOR & COLLAPSIBLE SPEC + MORE PHOTOS DROPDOWNS -->
           <div class="md:col-span-6 space-y-4">
             <div>
-              <span id="product-series-label" class="text-[11px] uppercase tracking-widest font-semibold opacity-70">GearOrbit • SmartTech Collection</span>
+              <span id="product-series-label" class="text-[11px] uppercase tracking-widest font-semibold opacity-70">{% if product %}GearOrbit • {{ product.type | escape }}{% endif %}</span>
               <h2 id="product-main-title" class="serif-heading text-2xl sm:text-3xl font-bold leading-snug mt-0.5">
-                GearOrbit Smart Watch With 1.43-inch AMOLED Display And Blood Glucose Monitoring
+                {% if product %}{{ product.title | escape }}{% endif %}
               </h2>
               <!-- Doran Star Rating / Product @app Blocks Slot (Right Under Title) -->
               <div id="shopify-product-app-blocks" class="shopify-app-block-container gearorbit-doran-rating-slot mt-1.5">
@@ -745,7 +749,14 @@
                 {% endfor %}
               </div>
               <div id="product-main-price" class="text-base sm:text-lg font-bold mt-2 pb-3 border-b border-black/10">
-                Rs. 2,199.00
+                {% if product %}
+                  {% assign product_compare_price = product.compare_at_price | default: 0 %}
+                  {% unless product_compare_price > product.price %}
+                    {% assign product_compare_price = product.price | plus: 150000 %}
+                  {% endunless %}
+                  <span>{{ product.price | money }}</span>
+                  <span class="text-xs line-through text-zinc-400">{{ product_compare_price | money }}</span>
+                {% endif %}
               </div>
             </div>
 
@@ -780,7 +791,7 @@
 
             <!-- Short Lead Overview Paragraph -->
             <p id="product-main-desc" class="text-xs leading-relaxed opacity-90">
-              Engineered with a vibrant 1.43-inch AMOLED screen and comprehensive wellness sensors, this GearOrbit SmartTech wearable tracks your daily vitals, workouts, and calls with crystal-clear legibility.
+              {% if product %}{{ product.description | strip_html | truncate: 180 | escape }}{% endif %}
             </p>
 
             <!-- ======================================================= -->

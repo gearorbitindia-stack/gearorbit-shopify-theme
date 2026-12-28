@@ -72,21 +72,19 @@
           {% if search.results_count > 0 %}
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-6 border-b" style="border-color: rgba(168, 137, 72, 0.3);">
               <p class="text-xs sm:text-sm font-medium" style="color: #1A1A1A;">
-                Showing <span class="font-bold" style="color: #A88948;">{{ search.results_count }}</span>
-                {% if search.results_count == 1 %}result{% else %}results{% endif %}
-                for <span class="font-semibold">&ldquo;{{ search.terms | escape }}&rdquo;</span>
+                Search results for <span class="font-semibold">&ldquo;{{ search.terms | escape }}&rdquo;</span>
               </p>
               <a href="{{ routes.root_url }}" class="text-xs font-semibold hover:underline" style="color: #A88948;">← Return to GearOrbit Storefront</a>
             </div>
 
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <div data-go-search-grid class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {% for item in search.results %}
                 {% if item.object_type == 'product' %}
                   {% assign display_mrp = item.compare_at_price %}
                   {% unless display_mrp and display_mrp > item.price %}
                     {% assign display_mrp = item.price | plus: 150000 %}
                   {% endunless %}
-                  <article class="group rounded-2xl overflow-hidden bg-white border transition-all duration-200 hover:shadow-lg flex flex-col" style="border-color: rgba(181, 149, 86, 0.35);">
+                  <article data-go-search-product data-title="{{ item.title | escape }}" data-product-type="{{ item.type | escape }}" data-handle="{{ item.handle | escape }}" data-gift-card="{{ item.gift_card? }}" class="group rounded-2xl overflow-hidden bg-white border transition-all duration-200 hover:shadow-lg flex flex-col" style="border-color: rgba(181, 149, 86, 0.35);">
                     <a href="{{ item.url }}" class="block relative aspect-square bg-[#FAF8F4] overflow-hidden">
                       {% if item.featured_image %}
                         <img
