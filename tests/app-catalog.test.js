@@ -45,9 +45,9 @@ function setup(fetch, session = storage(), local = storage()) {
   };
   const context = vm.createContext({ window, document, fetch, sessionStorage: session, localStorage: local, console, setTimeout });
   vm.runInContext(filterSource, context);
-  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode }; })();");
+  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode, quickAddToCart }; })();");
   vm.runInContext(exposed, context);
-  return { app: window.testApp, filter: window.GEARORBIT_PRODUCT_FILTER, nodes, session, local };
+  return { app: window.testApp, filter: window.GEARORBIT_PRODUCT_FILTER, nodes, session, local, window };
 }
 
 async function settled() {
@@ -134,4 +134,20 @@ test("collection requests paginate and Tech Hub excludes watches", async () => {
   assert.deepEqual(urls, ["/collections/other-hub/products.json?limit=250", "/collections/other-hub/products.json?limit=250&page=2"]);
   assert.match(nodes["go-app-product-grid"].innerHTML, /Last gadget/);
   assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /A Watch/);
+});
+
+test("quick add uses Shopify locale-aware cart routes and updates the cart badge", async () => {
+  const calls = [];
+  const { app, nodes, window } = setup(async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, json: async () => ({ item_count: 3 }) };
+  });
+  nodes["cart-badge"] = { textContent: "" };
+  window.SHOPIFY_ROUTES = { cartAddUrl: "/en-in/cart/add", cartUrl: "/en-in/cart" };
+  const button = { textContent: "ADD TO CART", disabled: false, style: {} };
+  await app.quickAddToCart("123", button);
+  assert.equal(calls[0].url, "/en-in/cart/add.js");
+  assert.equal(JSON.parse(calls[0].options.body).id, 123);
+  assert.equal(calls[1].url, "/en-in/cart.js");
+  assert.equal(nodes["cart-badge"].textContent, "3");
 });

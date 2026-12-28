@@ -62,6 +62,19 @@
     saveWishlist();
     renderAppGrid();
     renderWishlistModal();
+    syncProductWishlistButtons();
+  }
+
+  function syncProductWishlistButtons() {
+    const currentId = window.SHOPIFY_CONTEXT && window.SHOPIFY_CONTEXT.productId;
+    document.querySelectorAll("#go-product-wishlist, [data-related-wish]").forEach(button => {
+      const id = button.getAttribute("data-related-wish") || currentId;
+      const saved = id && appState.wishlist.includes(String(id));
+      button.textContent = saved ? "♥" : "♡";
+      button.classList.toggle("is-saved", !!saved);
+      button.setAttribute("aria-pressed", String(!!saved));
+      button.setAttribute("aria-label", saved ? "Remove from wishlist" : "Save to wishlist");
+    });
   }
 
   function updateWishlistBadge() {
@@ -373,14 +386,15 @@
     btnEl.disabled = true;
     btnEl.textContent = "ADDING...";
     try {
-      const addUrl = (window.SHOPIFY_ROUTES && window.SHOPIFY_ROUTES.cart_add_url) || "/cart/add.js";
+      const routes = window.SHOPIFY_ROUTES || {};
+      const addUrl = (routes.cartAddUrl || "/cart/add").replace(/\/+$/, "") + ".js";
       const res = await fetch(addUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ id: Number(variantId), quantity: 1 })
       });
       if (!res.ok) throw new Error("Add failed");
-      const cartUrl = (window.SHOPIFY_ROUTES && window.SHOPIFY_ROUTES.cart_url) ? (window.SHOPIFY_ROUTES.cart_url + ".js") : "/cart.js";
+      const cartUrl = (routes.cartUrl || "/cart").replace(/\/+$/, "") + ".js";
       const cRes = await fetch(cartUrl);
       if (cRes.ok) {
         const cData = await cRes.json();
@@ -569,11 +583,21 @@
     });
   }
 
-  function openWishlistModal() {
+  async function openWishlistModal() {
     const m = document.getElementById("go-wishlist-modal");
     if (m) {
-      renderWishlistModal();
       m.classList.remove("hidden");
+      if (!appState.loaded && appState.wishlist.length) {
+        const list = document.getElementById("go-wishlist-items");
+        if (list) list.textContent = "Loading wishlist…";
+        await loadCatalog();
+        if (appState.catalogError) {
+          if (list) list.textContent = "Unable to load wishlist. Please try again.";
+          appState.loaded = false;
+          return;
+        }
+      }
+      renderWishlistModal();
     }
   }
 
@@ -585,6 +609,18 @@
   function init() {
     const root = document.getElementById("go-app-home-shell");
     updateWishlistBadge();
+    syncProductWishlistButtons();
+    document.addEventListener("gearorbit:related-rendered", syncProductWishlistButtons);
+    document.addEventListener("click", event => {
+      const wish = event.target.closest("#go-product-wishlist, [data-related-wish]");
+      if (wish) {
+        const id = wish.getAttribute("data-related-wish") || (window.SHOPIFY_CONTEXT && window.SHOPIFY_CONTEXT.productId);
+        if (id) toggleWishlist(id);
+        return;
+      }
+      const add = event.target.closest("[data-related-atc]");
+      if (add) quickAddToCart(add.getAttribute("data-related-atc"), add);
+    });
 
     document.querySelectorAll("[data-go-search-product]").forEach(card => {
       if (productFilter.isExcluded({
