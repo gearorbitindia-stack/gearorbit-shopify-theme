@@ -29,8 +29,113 @@ html, body, #store-frame, .store-viewport {
 }
 
 /* Hide legacy dark floating techhub orb on app-style layout since top pill switcher is always visible */
+#gearorbit-floating-techhub,
 #floating-techhub-btn {
   display: none !important;
+}
+
+#go-app-product-grid {
+  min-height: 58vh;
+}
+
+#view-collection,
+#view-product {
+  background: #FAFAF7 !important;
+  color: #141416 !important;
+}
+#view-collection > .bg-\[\#0B0B0E\] {
+  background: #FFFFFF !important;
+  color: #141416 !important;
+  border-color: rgba(20, 20, 22, 0.1) !important;
+}
+#collection-banner-title,
+#collection-banner-breadcrumb,
+#collection-banner-subtitle {
+  color: #141416 !important;
+}
+#view-collection .store-card {
+  background-color: #F2F1ED !important;
+  color: #141416 !important;
+  border-radius: 20px;
+}
+#main-img-zoom-trigger {
+  background: #FFFFFF;
+}
+.go-product-cta {
+  display: none;
+}
+@media (max-width: 767px) {
+  #view-product {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+  }
+  .go-product-cta {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #FFFFFF;
+    border-top: 1px solid rgba(20, 20, 22, 0.1);
+    box-shadow: 0 -4px 20px rgba(20, 20, 22, 0.08);
+  }
+  .go-product-cta button {
+    flex: 1;
+    min-height: 44px;
+    border: 1px solid #141416;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    color: #141416;
+    font-weight: 700;
+  }
+  .go-product-cta button:last-child {
+    background: #141416;
+    color: #FFFFFF;
+  }
+  .go-product-cta button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+#cart-drawer-modal > div {
+  background: #FFFFFF !important;
+  color: #141416 !important;
+  border-color: rgba(20, 20, 22, 0.1) !important;
+}
+#cart-drawer-modal .border-white\/10,
+#cart-drawer-modal .border-white\/20,
+#cart-drawer-modal .divide-white\/10 > * + * {
+  border-color: rgba(20, 20, 22, 0.12) !important;
+}
+#cart-drawer-modal .text-white,
+#cart-drawer-modal .text-zinc-300,
+#cart-drawer-modal .text-amber-300,
+#cart-drawer-modal .text-\[\#D4AF37\] {
+  color: #141416 !important;
+}
+#cart-drawer-modal .text-zinc-400 {
+  color: #6B6A66 !important;
+}
+#cart-drawer-notice {
+  color: #704300 !important;
+}
+#cart-drawer-modal .bg-zinc-900 {
+  background: #F2F1ED !important;
+}
+#cart-drawer-modal .go-cart-delivery,
+#cart-drawer-modal .go-cart-delivery .text-emerald-400 {
+  color: #0F7A4A !important;
+}
+#cart-drawer-modal .go-cart-delivery {
+  background: #EDF7F0 !important;
+  border-color: #C4E4CE !important;
+}
+#btn-cart-drawer-checkout {
+  background: #141416 !important;
+  color: #FFFFFF !important;
 }
 
 /* Hide horizontal scrollbar on collection pills */

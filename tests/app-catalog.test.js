@@ -1,0 +1,137 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const filterSource = fs.readFileSync("assets/gearorbit-product-filter.js", "utf8");
+const appSource = fs.readFileSync("assets/gearorbit-app-style-v60.js", "utf8");
+
+function storage() {
+  const values = new Map();
+  return {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value)
+  };
+}
+
+function product(id, title, type = "Watches", price = "1000", compare = null) {
+  return {
+    id, title, product_type: type, handle: "product-" + id, tags: [], images: [],
+    variants: [{ id: id + 100, available: true, price, compare_at_price: compare }]
+  };
+}
+
+function setup(fetch, session = storage(), local = storage()) {
+  const nodes = {
+    "go-app-product-grid": { innerHTML: "", querySelectorAll: () => [] },
+    "go-app-grid-heading": { textContent: "" },
+    "go-app-grid-count": { textContent: "" },
+    "go-retry-collection": { addEventListener() {} }
+  };
+  const document = {
+    readyState: "loading",
+    addEventListener() {},
+    getElementById: id => nodes[id] || null
+  };
+  const window = {
+    location: { search: "", pathname: "/" },
+    SHOPIFY_CONTEXT: {
+      storeCollections: [
+        { handle: "ladies-special", title: "WOMEN'S WATCHES" },
+        { handle: "mens-watches", title: "Men's Watches" },
+        { handle: "other-hub", title: "GearOrbit Tech Hub" }
+      ]
+    }
+  };
+  const context = vm.createContext({ window, document, fetch, sessionStorage: session, localStorage: local, console, setTimeout });
+  vm.runInContext(filterSource, context);
+  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode }; })();");
+  vm.runInContext(exposed, context);
+  return { app: window.testApp, filter: window.GEARORBIT_PRODUCT_FILTER, nodes, session, local };
+}
+
+async function settled() {
+  for (let i = 0; i < 8; i++) await new Promise(resolve => setImmediate(resolve));
+}
+
+test("word-boundary filters exclude apparel and gift cards without hiding dress watches", () => {
+  const { filter, app } = setup(() => {});
+  for (const name of ["Baby Short Romper", "Halloween baby bodysuit", "Onesie", "Hoodie", "T-shirt", "Shoes", "E-Gift Card"]) {
+    assert.equal(filter.isExcluded(product(1, name)), true, name);
+  }
+  for (const name of ["Women's Dress Watch", "Unknown Brand Chronograph", "Smartwatch with tracker"]) {
+    assert.equal(filter.isExcluded(product(1, name)), false, name);
+    assert.equal(app.normalizeProduct(product(1, name), false).isTech, false, name);
+  }
+  assert.equal(app.normalizeProduct(product(2, "GPS Tracker", "Electronics"), false).isTech, true);
+  assert.equal(app.normalizeProduct(product(3, "Mystery Device", "Electronics"), true).isTech, true);
+  assert.equal(app.normalizeProduct(product(4, "Watch charger", "Accessories"), true).isTech, true);
+  assert.equal(app.normalizeProduct(product(5, "Automatic Watch"), false).comparePrice, 2500);
+  assert.equal(app.normalizeProduct(product(5, "Automatic Watch", "Watches", "1000", "3000"), false).comparePrice, 3000);
+  assert.equal(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(filterSource + appSource), false);
+});
+
+test("collection chips use Shopify membership and ignore stale responses", async () => {
+  const pending = new Map();
+  const requested = [];
+  const { app, nodes, session } = setup(url => {
+    requested.push(url);
+    return new Promise(resolve => pending.set(url, resolve));
+  });
+  const respond = (url, products) => pending.get(url)({ ok: true, json: async () => ({ products }) });
+  assert.equal(app.resolveCollection("women").handle, "ladies-special");
+  assert.equal(app.resolveCollection("men").handle, "mens-watches");
+
+  app.appState.activeWatchCol = "women";
+  app.loadSelectedCollection();
+  app.appState.activeWatchCol = "men";
+  app.loadSelectedCollection();
+  respond("/collections/mens-watches/products.json?limit=250", [product(1, "Men's Watch")]);
+  await settled();
+  respond("/collections/ladies-special/products.json?limit=250", [product(2, "Women's Watch"), product(3, "Baby Romper")]);
+  await settled();
+  assert.match(nodes["go-app-product-grid"].innerHTML, /Men&#39;s Watch/);
+  assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Women|Romper/);
+
+  app.appState.activeWatchCol = "women";
+  app.loadSelectedCollection();
+  assert.match(nodes["go-app-product-grid"].innerHTML, /Women&#39;s Watch/);
+  assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Men&#39;s Watch|Romper/);
+  assert.equal(requested.length, 2);
+  assert.ok(session.getItem("gearorbit_app_collection_v61_ladies-special"));
+  const reloaded = setup(() => { throw new Error("unexpected request"); }, session);
+  reloaded.app.appState.activeWatchCol = "women";
+  reloaded.app.loadSelectedCollection();
+  assert.match(reloaded.nodes["go-app-product-grid"].innerHTML, /Women&#39;s Watch/);
+});
+
+test("catalog paints local cache synchronously and saves both caches", async () => {
+  const session = storage();
+  const local = storage();
+  const cached = { ts: 1, items: [{ id: 8, title: "Cached Watch", url: "/products/cached", price: 500, comparePrice: 2000, isTech: false, available: true }] };
+  local.setItem("gearorbit_app_catalog_v61", JSON.stringify(cached));
+  let respond;
+  const { app, nodes } = setup(() => new Promise(resolve => { respond = resolve; }), session, local);
+  const loading = app.loadCatalog();
+  assert.match(nodes["go-app-product-grid"].innerHTML, /Cached Watch/);
+  respond({ ok: true, json: async () => ({ products: [product(9, "New Watch")] }) });
+  await loading;
+  assert.match(nodes["go-app-product-grid"].innerHTML, /New Watch/);
+  assert.ok(session.getItem("gearorbit_app_catalog_v61").includes("New Watch"));
+  assert.ok(local.getItem("gearorbit_app_catalog_v61").includes("New Watch"));
+});
+
+test("collection requests paginate and Tech Hub excludes watches", async () => {
+  const urls = [];
+  const firstPage = Array.from({ length: 250 }, (_, i) => product(i + 1, "Device " + i, "Gadgets"));
+  const { app, nodes } = setup(async url => {
+    urls.push(url);
+    return { ok: true, json: async () => ({ products: url.includes("&page=2") ? [product(300, "A Watch"), product(301, "Last gadget", "Gadgets")] : firstPage }) };
+  });
+  app.appState.mode = "techhub";
+  app.loadSelectedCollection();
+  await settled();
+  assert.deepEqual(urls, ["/collections/other-hub/products.json?limit=250", "/collections/other-hub/products.json?limit=250&page=2"]);
+  assert.match(nodes["go-app-product-grid"].innerHTML, /Last gadget/);
+  assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /A Watch/);
+});

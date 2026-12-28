@@ -2265,7 +2265,7 @@
   function formatFutureProductTitle(rawTitle, isFuture) {
     const clean = String(rawTitle || "").trim();
     if (!isFuture || !clean) return clean;
-    if (/^gear\s*orbit/i.test(clean)) {
+    if (/^gear\s*orbit\b/i.test(clean)) {
       return clean.replace(/^gear\s*orbit\s*[-–—:]?\s*/i, "GearOrbit ");
     }
     return "GearOrbit " + clean;
@@ -2564,7 +2564,7 @@
       initialPolicyKey = resolvePolicyKey(qPolicy);
     }
     if (qView === "techhub" || (initialPage === "collection" && initialCol === "techhub")) {
-      initialPage = "techhub";
+      initialPage = (qView === "techhub" && CTX.template === "index") ? "home" : "techhub";
       initialCol = "techhub";
     } else if (qView === "home" || qView === "collection" || qView === "product" || qView === "page" || qView === "giftcard") {
       initialPage = qView;
@@ -2609,7 +2609,7 @@
       PRODUCTS = deduplicateCatalog(parsed.products);
       liveCatalogSynced = true;
       Object.keys(COLLECTIONS_META).forEach(k => {
-        const cnt = PRODUCTS.filter(p => p.collection === k).length;
+        const cnt = PRODUCTS.filter(p => p.collection === k && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p)).length;
         const el = document.getElementById("count-col-" + k);
         if (el) el.textContent = "View All " + cnt + " Products";
       });
@@ -2802,7 +2802,7 @@
 
 
       Object.keys(COLLECTIONS_META).forEach(k => {
-        const cnt = PRODUCTS.filter(p => p.collection === k).length;
+        const cnt = PRODUCTS.filter(p => p.collection === k && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p)).length;
         const el = document.getElementById("count-col-" + k);
         if (el) el.textContent = "View All " + cnt + " Products";
       });
@@ -2990,7 +2990,7 @@
     const keys = Object.keys(COLLECTIONS_META).filter(k => k !== "techhub");
     bar.innerHTML = keys.map(key => {
       const meta = COLLECTIONS_META[key];
-      const count = PRODUCTS.filter(p => p.collection === key).length;
+      const count = PRODUCTS.filter(p => p.collection === key && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p)).length;
       const active = state.activeCollection === key;
       const countTxt = liveCatalogSynced ? (" (" + count + ")") : "";
       const label = key === "techhub" ? ("⚡ " + meta.title + countTxt) : (meta.title + countTxt);
@@ -3049,8 +3049,9 @@
 
   function renderHomeAndRelatedSliders() {
     PRODUCTS = deduplicateCatalog(PRODUCTS);
-    const watchOnlyProducts = PRODUCTS.filter(p => p.collection !== "techhub");
-    const techHubProducts = PRODUCTS.filter(p => p.collection === "techhub");
+    const visibleProducts = PRODUCTS.filter(p => !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p));
+    const watchOnlyProducts = visibleProducts.filter(p => p.collection !== "techhub");
+    const techHubProducts = visibleProducts.filter(p => p.collection === "techhub");
     const thCountNote = document.getElementById("home-techhub-count-note");
     if (thCountNote) {
       thCountNote.textContent = techHubProducts.length > 0
@@ -3088,12 +3089,12 @@
           }
         };
       }
-      const allInCol = PRODUCTS.filter(p => p.collection === activeCol);
+      const allInCol = visibleProducts.filter(p => p.collection === activeCol);
       const currIdx = allInCol.findIndex(p => activeProd && p.id === activeProd.id);
       const rotatedSameCol = currIdx >= 0
         ? [...allInCol.slice(currIdx + 1), ...allInCol.slice(0, currIdx)]
         : allInCol.filter(p => !activeProd || p.id !== activeProd.id);
-      const fourCollectionWatches = (rotatedSameCol.length >= 4 ? rotatedSameCol : [...rotatedSameCol, ...(activeProd ? [activeProd] : [])]).slice(0, 4);
+      const fourCollectionWatches = (rotatedSameCol.length >= 4 ? rotatedSameCol : [...rotatedSameCol, ...(activeProd && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(activeProd) ? [activeProd] : [])]).slice(0, 4);
       relTrack.innerHTML = fourCollectionWatches.map(item => {
         const itemMeta = COLLECTIONS_META[item.collection] || colMeta;
         return `
@@ -3142,7 +3143,8 @@
     PRODUCTS = deduplicateCatalog(PRODUCTS);
     renderHomeAndRelatedSliders();
     const meta = COLLECTIONS_META[state.activeCollection] || COLLECTIONS_META.smarttech;
-    const totalInCol = PRODUCTS.filter(item => item.collection === state.activeCollection).length;
+    const collectionProducts = PRODUCTS.filter(item => item.collection === state.activeCollection && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(item));
+    const totalInCol = collectionProducts.length;
     const bTitle = document.getElementById("collection-banner-title");
     const bBread = document.getElementById("collection-banner-breadcrumb");
     const bSub = document.getElementById("collection-banner-subtitle");
@@ -3185,7 +3187,7 @@
       }
     }
 
-    let list = PRODUCTS.filter(item => item.collection === state.activeCollection);
+    let list = collectionProducts.slice();
     if (isTechHubView && state.techSubFilter && state.techSubFilter !== "all") {
       list = list.filter(item => getTechHubSubcategory(item) === state.techSubFilter);
     }
@@ -3256,7 +3258,7 @@
 
   function renderTechHubView() {
     PRODUCTS = deduplicateCatalog(PRODUCTS);
-    const allTech = PRODUCTS.filter(item => item.collection === "techhub");
+    const allTech = PRODUCTS.filter(item => item.collection === "techhub" && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(item));
     const countEl = document.getElementById("techhub-total-count");
     if (countEl) {
       countEl.textContent = (!liveCatalogSynced && allTech.length === 0) ? "..." : String(allTech.length);
@@ -4775,7 +4777,8 @@
         else searchClearBtn.classList.add("hidden");
       }
       const isTechSearch = (state.page === "techhub") || (state.page === "product" && state.activeCollection === "techhub");
-      const scopedCatalog = PRODUCTS.filter(item => isTechSearch ? item.collection === "techhub" : item.collection !== "techhub");
+      const scopedCatalog = PRODUCTS.filter(item => !window.GEARORBIT_PRODUCT_FILTER.isExcluded(item) &&
+        (isTechSearch ? item.collection === "techhub" : item.collection !== "techhub"));
       let matched = scopedCatalog;
       if (q.length > 0) {
         matched = scopedCatalog.filter(item => {
@@ -5141,7 +5144,7 @@
       if (initialPage === "techhub") {
         safeReplaceState(buildHistoryState({ page: "techhub" }), "/?view=techhub");
       } else if (initialPage === "home") {
-        safeReplaceState(buildHistoryState({ page: "home" }), buildStateUrl("home"));
+        safeReplaceState(buildHistoryState({ page: "home" }), state.isTechHubSession ? "/?view=techhub" : buildStateUrl("home"));
       } else if (initialPage === "collection") {
         safeReplaceState(buildHistoryState({ page: "home" }), buildStateUrl("home"));
         safePushState(buildHistoryState({ page: "collection" }), buildStateUrl("collection"));
@@ -5184,8 +5187,12 @@
           const targetPid = st.activeProductId || state.activeProductId;
           openProductPage(targetPid, false, false, true);
         } else if (st.page === "techhub") {
-          renderTechHubView();
-          switchPage("techhub", false, true);
+          if (document.getElementById("go-app-home-shell")) {
+            switchPage("home", false, true);
+          } else {
+            renderTechHubView();
+            switchPage("techhub", false, true);
+          }
         } else if (st.page === "collection") {
           renderCollectionView();
           switchPage("collection", false, true);

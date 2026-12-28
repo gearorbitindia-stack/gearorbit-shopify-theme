@@ -2,7 +2,10 @@
   "use strict";
 
   const WISH_KEY = "gearorbit_wishlist_v60";
-  const CACHE_KEY = "gearorbit_app_catalog_v60";
+  const CACHE_KEY = "gearorbit_app_catalog_v61";
+  const COLLECTION_CACHE_KEY = "gearorbit_app_collection_v61_";
+  const CACHE_TTL = 300000;
+  const productFilter = window.GEARORBIT_PRODUCT_FILTER;
 
   const WATCH_COLLECTIONS = [
     { key: "all", label: "All watches" },
@@ -30,6 +33,9 @@
     heroIdx: 0,
     catalog: [],
     loaded: false,
+    collections: {},
+    collectionErrors: {},
+    collectionRequests: {},
     wishlist: loadWishlist()
   };
 
@@ -70,63 +76,55 @@
   }
 
   function isTechHubProduct(p) {
-    const text = [p.title, p.product_type, (p.tags || []).join(" "), p.handle].join(" ").toLowerCase();
-    // Explicitly exclude watches from Tech Hub
-    if (/(watch|watches|timepiece|wrist\s*watch|smartwatch|smart\s*watch|chronograph|quartz|automatic\s*watch)/i.test(text)) {
-      return false;
-    }
-    if (/(tech-?hub|gadget|tracker|finder|tag|airtag|gps|projector|gimbal|headphone|earbud|speaker|camera|tripod|charger|power\s*bank|led|whip|toy|pet|feeder|laser|bluetooth\s*tracker|anti-lost)/i.test(text)) {
-      return true;
-    }
-    return false;
+    if (productFilter.isWatch(p)) return false;
+    const tags = Array.isArray(p.tags) ? p.tags.join(" ") : (p.tags || "");
+    const text = [p.title, p.product_type, tags, p.handle].join(" ").replace(/[-_]/g, " ");
+    return /\b(tech\s*hub|gadgets?|trackers?|finders?|airtag|gps|projectors?|gimbals?|headphones?|earbuds?|speakers?|cameras?|tripods?|chargers?|power\s*banks?|toys?|feeders?|lasers?)\b/i.test(text);
   }
 
   function classifyTechSub(p) {
-    const t = [p.title, p.product_type, (p.tags || []).join(" ")].join(" ").toLowerCase();
+    const tags = Array.isArray(p.tags) ? p.tags.join(" ") : (p.tags || "");
+    const t = [p.title, p.product_type, tags].join(" ").toLowerCase();
     if (/gps|tracker|finder|tag|anti-lost|locator/.test(t)) return "gps";
     if (/projector|audio|headphone|earbud|speaker|mic|sound/.test(t)) return "audio";
     if (/mobile|phone|gimbal|charger|cable|stand|case|power\s*bank/.test(t)) return "mobile";
     return "gadgets";
   }
 
-  function buildCollectionIdMap() {
-    const map = {};
-    const ctx = window.GEARORBIT_SHOPIFY_CONTEXT || {};
-    const cols = Array.isArray(ctx.storeCollections) ? ctx.storeCollections : [];
-    cols.forEach(c => {
-      const h = String(c.handle || "").toLowerCase();
-      let bucket = "";
-      if (h.includes("tech") || h.includes("gadget") || h.includes("electronic")) bucket = "techhub";
-      else if (h.includes("smart")) bucket = "smarttech";
-      else if (h.includes("women") || h.includes("ladies")) bucket = "women";
-      else if (h.includes("luxe") || h.includes("luxury")) bucket = "luxe";
-      else if (h.includes("sport") || h.includes("active") || h.includes("wheel")) bucket = "sport";
-      else if (h.includes("couple") || h.includes("gift")) bucket = "couple";
-      else if (h.includes("classic") || h.includes("heritage") || h.includes("vintage")) bucket = "classic";
-      else if (h.includes("men")) bucket = "men";
-      if (!bucket) return;
-      (c.items || []).forEach(it => {
-        const key = String(it.id);
-        if (!map[key]) map[key] = new Set();
-        map[key].add(bucket);
-      });
-    });
-    return map;
+  const COLLECTION_ALIASES = {
+    smarttech: ["smarttech collection", "smarttech", "smart watches", "smartwatches"],
+    women: ["women's watches", "womens watches", "women s watches", "women watches", "ladies watches"],
+    luxe: ["luxe collection", "luxe", "luxury watches"],
+    sport: ["sport & active", "sport active", "sports active", "sport and active"],
+    couple: ["couple & gift sets", "couple gift sets", "couple and gift sets", "gift sets"],
+    men: ["men's watches", "mens watches", "men s watches", "men watches"],
+    classic: ["classic timepieces", "heritage collection"],
+    techhub: ["gearorbit tech hub", "tech hub", "techhub", "gadgets", "electronics", "tech gadgets"],
+    mobile: ["mobile accessories"],
+    gps: ["gps & trackers", "gps trackers", "gps and trackers"],
+    audio: ["projectors & audio", "projectors audio", "projectors and audio"],
+    gadgets: ["smart gadgets & cameras", "smart gadgets cameras", "smart gadgets and cameras", "smart gadgets"]
+  };
+
+  function collectionName(value) {
+    return String(value || "").toLowerCase().replace(/[-_]/g, " ").replace(/\s+/g, " ").trim();
   }
 
-  function getWatchBuckets(p, colMap) {
-    const set = colMap[String(p.id)] ? new Set(colMap[String(p.id)]) : new Set();
-    const t = [p.title, p.product_type, (p.tags || []).join(" ")].join(" ").toLowerCase();
-    if (set.size === 0) {
-      if (/smart\s*watch|smartwatch|amoled|bluetooth\s*call/.test(t)) set.add("smarttech");
-      if (/women|ladies|female|girl|rose\s*gold/.test(t)) set.add("women");
-      if (/couple|gift\s*set|combo|pair/.test(t)) set.add("couple");
-      if (/sport|car\s*wheel|racing|chronograph|waterproof|tactical/.test(t)) set.add("sport");
-      if (/classic|vintage|heritage|wooden|leather\s*strap|retro/.test(t)) set.add("classic");
-      if (/luxe|luxury|pagani|skeleton|tourbillon|automatic|mechanical|forsining|winner/.test(t)) set.add("luxe");
-      if (/men|gent|male/.test(t) || set.size === 0) set.add("men");
+  function resolveCollection(key) {
+    const ctx = window.GEARORBIT_SHOPIFY_CONTEXT || window.SHOPIFY_CONTEXT || {};
+    const cols = Array.isArray(ctx.storeCollections) ? ctx.storeCollections : [];
+    const aliases = (COLLECTION_ALIASES[key] || []).map(collectionName);
+    return cols.find(c => c.handle && aliases.includes(collectionName(c.title))) ||
+      cols.find(c => c.handle && aliases.includes(collectionName(c.handle))) || null;
+  }
+
+  function selectedCollection() {
+    if (appState.mode === "watches") {
+      return appState.activeWatchCol === "all" ? null : { collection: resolveCollection(appState.activeWatchCol), tech: false };
     }
-    return set;
+    const sub = appState.activeTechSub;
+    const subCollection = sub !== "all" && resolveCollection(sub);
+    return { collection: subCollection || resolveCollection("techhub"), tech: true, sub: subCollection ? "all" : sub };
   }
 
   function formatINR(num) {
@@ -148,65 +146,132 @@
     }[c]));
   }
 
-  async function loadCatalog() {
-    // Try sessionStorage cache first for instant paint
+  function normalizeProduct(p, inTechCollection) {
+    const v = (Array.isArray(p.variants) && p.variants.find(x => x && x.available)) || (p.variants && p.variants[0]) || {};
+    const price = parseFloat(v.price || "0") || 0;
+    const rawCompare = parseFloat(v.compare_at_price || "0") || 0;
+    const tech = !productFilter.isWatch(p) && (inTechCollection || isTechHubProduct(p));
+    return {
+      id: p.id,
+      handle: p.handle,
+      title: p.title,
+      url: "/products/" + p.handle,
+      variantId: v.id || null,
+      available: v.available !== false,
+      price: price,
+      comparePrice: rawCompare > price ? rawCompare : price + 1500,
+      image: getBestImage(p),
+      isTech: tech,
+      techSub: tech ? classifyTechSub(p) : ""
+    };
+  }
+
+  async function fetchProducts(url) {
+    const products = [];
+    for (let page = 1; ; page++) {
+      const res = await fetch(url + "?limit=250" + (page > 1 ? "&page=" + page : ""));
+      if (!res.ok) throw new Error("Unable to load products (" + res.status + ")");
+      const data = await res.json();
+      if (!Array.isArray(data.products)) throw new Error("Invalid product response");
+      products.push.apply(products, data.products);
+      if (data.products.length < 250) return products;
+    }
+  }
+
+  function saveCatalog() {
+    [sessionStorage, localStorage].forEach(storage => {
+      try {
+        storage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: appState.catalog }));
+      } catch (e) {
+        console.warn("Unable to save catalog cache", e);
+      }
+    });
+  }
+
+  function applyTechMembership(items) {
+    const techById = new Map(items.filter(p => p.isTech).map(p => [String(p.id), p]));
+    appState.catalog = appState.catalog.map(p => techById.get(String(p.id)) || p);
+    if (appState.loaded) saveCatalog();
+  }
+
+  function ensureCollection(selected) {
+    if (!selected || !selected.collection) {
+      renderAppGrid();
+      return;
+    }
+    const handle = selected.collection.handle;
+    if (appState.collections[handle] || appState.collectionRequests[handle]) {
+      renderAppGrid();
+      return;
+    }
     try {
-      const cached = sessionStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.ts && (Date.now() - parsed.ts < 300000) && Array.isArray(parsed.items) && parsed.items.length > 0) {
+      const cached = JSON.parse(sessionStorage.getItem(COLLECTION_CACHE_KEY + handle));
+      if (cached && Date.now() - cached.ts < CACHE_TTL && Array.isArray(cached.items)) {
+        appState.collections[handle] = cached.items;
+        if (selected.tech) applyTechMembership(cached.items);
+        renderAppGrid();
+        return;
+      }
+    } catch (e) {
+      console.warn("Unable to read collection cache", e);
+    }
+    delete appState.collectionErrors[handle];
+    appState.collectionRequests[handle] = true;
+    renderAppGrid();
+    fetchProducts("/collections/" + encodeURIComponent(handle) + "/products.json")
+      .then(products => {
+        const items = products.filter(p => !productFilter.isExcluded(p)).map(p => normalizeProduct(p, selected.tech));
+        appState.collections[handle] = items;
+        if (selected.tech) applyTechMembership(items);
+        try {
+          sessionStorage.setItem(COLLECTION_CACHE_KEY + handle, JSON.stringify({ ts: Date.now(), items: items }));
+        } catch (e) {
+          console.warn("Unable to save collection cache", e);
+        }
+      })
+      .catch(e => {
+        console.error("Unable to load collection " + handle, e);
+        appState.collectionErrors[handle] = true;
+      })
+      .finally(() => {
+        delete appState.collectionRequests[handle];
+        renderAppGrid();
+      });
+  }
+
+  function loadSelectedCollection() {
+    ensureCollection(selectedCollection());
+  }
+
+  async function loadCatalog() {
+    [sessionStorage, localStorage].some(storage => {
+      try {
+        const parsed = JSON.parse(storage.getItem(CACHE_KEY));
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
           appState.catalog = parsed.items;
           appState.loaded = true;
           renderAppGrid();
+          return true;
         }
+      } catch (e) {
+        console.warn("Unable to read catalog cache", e);
       }
-    } catch (e) {}
-
+      return false;
+    });
     try {
-      const all = [];
-      for (let page = 1; page <= 3; page++) {
-        const res = await fetch("/products.json?limit=250&page=" + page);
-        if (!res.ok) break;
-        const data = await res.json();
-        const batch = Array.isArray(data.products) ? data.products : [];
-        all.push.apply(all, batch);
-        if (batch.length < 250) break;
-      }
-      if (all.length > 0) {
-        const colMap = buildCollectionIdMap();
-        appState.catalog = all.filter(p => {
-          const ttl = String(p.title || "").toLowerCase();
-          return !ttl.includes("gift card") && !ttl.includes("e-gift");
-        }).map(p => {
-          const v = (Array.isArray(p.variants) && p.variants.find(x => x && x.available)) || (p.variants && p.variants[0]) || {};
-          const price = parseFloat(v.price || "0") || 0;
-          const rawCompare = parseFloat(v.compare_at_price || "0") || 0;
-          const comparePrice = (rawCompare > price) ? rawCompare : (price + 1500);
-          const colSet = colMap[String(p.id)];
-          const tech = (colSet && colSet.has("techhub") && !/watch/i.test(p.title || "")) || isTechHubProduct(p);
-          return {
-            id: p.id,
-            handle: p.handle,
-            title: p.title,
-            url: "/products/" + p.handle,
-            variantId: v.id || null,
-            available: v.available !== false,
-            price: price,
-            comparePrice: comparePrice,
-            image: getBestImage(p),
-            isTech: tech,
-            techSub: tech ? classifyTechSub(p) : "",
-            watchCols: tech ? [] : Array.from(getWatchBuckets(p, colMap))
-          };
-        });
-        appState.loaded = true;
-        try {
-          sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: appState.catalog }));
-        } catch (e) {}
-        renderAppGrid();
-      }
-    } catch (e) {
+      const all = await fetchProducts("/products.json");
+      const techCollection = resolveCollection("techhub");
+      const techItems = techCollection && appState.collections[techCollection.handle];
+      const techIds = new Set((techItems || (techCollection && Array.isArray(techCollection.items) ? techCollection.items : [])).map(p => String(p.id)));
+      appState.catalog = all.filter(p => !productFilter.isExcluded(p))
+        .map(p => normalizeProduct(p, techIds.has(String(p.id))));
       appState.loaded = true;
+      saveCatalog();
+      renderAppGrid();
+    } catch (e) {
+      console.error("Unable to load catalog", e);
+      appState.loaded = true;
+      appState.catalogError = !appState.catalog.length;
       renderAppGrid();
     }
   }
@@ -284,7 +349,7 @@
         btn.addEventListener("click", () => {
           appState.activeTechSub = btn.getAttribute("data-tech-chip") || "all";
           renderCollectionChips();
-          renderAppGrid();
+          loadSelectedCollection();
         });
       });
     } else {
@@ -296,7 +361,7 @@
         btn.addEventListener("click", () => {
           appState.activeWatchCol = btn.getAttribute("data-watch-chip") || "all";
           renderCollectionChips();
-          renderAppGrid();
+          loadSelectedCollection();
         });
       });
     }
@@ -344,7 +409,20 @@
     const countNote = document.getElementById("go-app-grid-count");
     if (!grid) return;
 
-    if (!appState.loaded) {
+    const selected = selectedCollection();
+    const handle = selected && selected.collection && selected.collection.handle;
+    if (selected && !handle) {
+      grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-zinc-500">This Shopify collection is not available.</div>`;
+      if (countNote) countNote.textContent = "";
+      return;
+    }
+    if (handle && appState.collectionErrors[handle]) {
+      grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-zinc-500">Unable to load this collection. <button type="button" class="underline" id="go-retry-collection">Try again</button></div>`;
+      if (countNote) countNote.textContent = "";
+      document.getElementById("go-retry-collection").addEventListener("click", loadSelectedCollection);
+      return;
+    }
+    if ((!selected && !appState.loaded) || (handle && !appState.collections[handle])) {
       grid.innerHTML = Array.from({ length: 6 }).map(() => `
         <div class="go-app-card animate-pulse">
           <div class="go-app-card-imgwrap bg-zinc-200/70"></div>
@@ -356,19 +434,20 @@
       return;
     }
 
-    let items = [];
+    if (!selected && appState.catalogError) {
+      grid.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-zinc-500">Unable to load products. Please refresh to try again.</div>`;
+      return;
+    }
+    let items = selected ? appState.collections[handle].slice() : appState.catalog.slice();
     if (appState.mode === "techhub") {
-      items = appState.catalog.filter(p => p.isTech);
-      if (appState.activeTechSub !== "all") {
-        items = items.filter(p => p.techSub === appState.activeTechSub);
+      items = items.filter(p => p.isTech);
+      if (selected.sub && selected.sub !== "all") {
+        items = items.filter(p => p.techSub === selected.sub);
       }
       const subObj = TECH_SUBCOLLECTIONS.find(x => x.key === appState.activeTechSub);
       if (heading) heading.textContent = appState.activeTechSub === "all" ? "Tech Hub gadgets" : (subObj ? subObj.label : "Tech Hub gadgets");
     } else {
-      items = appState.catalog.filter(p => !p.isTech);
-      if (appState.activeWatchCol !== "all") {
-        items = items.filter(p => p.watchCols.indexOf(appState.activeWatchCol) !== -1);
-      }
+      items = items.filter(p => !p.isTech);
       const colObj = WATCH_COLLECTIONS.find(x => x.key === appState.activeWatchCol);
       if (heading) heading.textContent = appState.activeWatchCol === "all" ? "Featured watches" : (colObj ? colObj.label : "Featured watches");
     }
@@ -429,12 +508,12 @@
     renderModeButtons();
     renderHero();
     renderCollectionChips();
-    renderAppGrid();
+    loadSelectedCollection();
     updateDrawerActive();
     try {
       const targetUrl = appState.mode === "techhub" ? "/?view=techhub" : "/";
       if (window.location.pathname === "/") {
-        window.history.replaceState({}, "", targetUrl);
+        window.history.replaceState(window.history.state, "", targetUrl);
       }
     } catch (e) {}
   }
@@ -506,6 +585,30 @@
   function init() {
     const root = document.getElementById("go-app-home-shell");
     updateWishlistBadge();
+
+    document.querySelectorAll("[data-go-search-product]").forEach(card => {
+      if (productFilter.isExcluded({
+        title: card.dataset.title,
+        product_type: card.dataset.productType,
+        handle: card.dataset.handle,
+        gift_card: card.dataset.giftCard === "true"
+      })) card.remove();
+    });
+    const searchGrid = document.querySelector("[data-go-search-grid]");
+    if (searchGrid && !searchGrid.querySelector("[data-go-search-product]")) {
+      searchGrid.innerHTML = '<p class="col-span-full text-sm text-zinc-600">No matching watches or gadgets on this page.</p>';
+    }
+
+    document.querySelectorAll("[data-go-product-action]").forEach(button => {
+      const target = document.getElementById(button.getAttribute("data-go-product-action"));
+      if (!target) return;
+      button.addEventListener("click", () => {
+        target.click();
+      });
+      const syncDisabled = () => { button.disabled = target.disabled; };
+      syncDisabled();
+      new MutationObserver(syncDisabled).observe(target, { attributes: true, attributeFilter: ["disabled"] });
+    });
 
     // Wire Hamburger menu -> App Slide-Out Drawer on all pages
     const menuBtn = document.getElementById("btn-mobile-menu");
@@ -584,6 +687,15 @@
 
     if (!root) return;
 
+    window.addEventListener("popstate", () => {
+      appState.mode = window.location.search.indexOf("view=techhub") !== -1 ? "techhub" : "watches";
+      renderModeButtons();
+      renderHero();
+      renderCollectionChips();
+      loadSelectedCollection();
+      updateDrawerActive();
+    });
+
     // Mode Switcher Buttons
     const btnWatch = document.getElementById("go-mode-watches");
     const btnTech = document.getElementById("go-mode-techhub");
@@ -594,8 +706,10 @@
     renderModeButtons();
     renderHero();
     renderCollectionChips();
-    renderAppGrid();
     loadCatalog();
+    const techCollection = resolveCollection("techhub");
+    if (techCollection) ensureCollection({ collection: techCollection, tech: true });
+    if (appState.mode === "techhub") loadSelectedCollection();
 
     setInterval(() => {
       const slides = getHeroSlides();
