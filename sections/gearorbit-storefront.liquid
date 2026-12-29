@@ -161,7 +161,7 @@
             <div class="go-filter-bar">
               <div id="go-budget-pills" class="go-budget-pills" aria-label="Filter by budget">
                 <button type="button" class="is-active" data-budget="all" aria-pressed="true">All</button>
-                <button type="button" data-budget="under" aria-pressed="false">Under ₹1,000</button>
+                <button type="button" data-budget="under" aria-pressed="false">Under ₹999</button>
                 <button type="button" data-budget="middle" aria-pressed="false">₹1,000–₹2,500</button>
                 <button type="button" data-budget="high" aria-pressed="false">₹2,500+</button>
               </div>
@@ -173,6 +173,13 @@
                 </select>
               </label>
             </div>
+            <section id="go-app-trending" class="hidden mb-5" aria-label="Trending watches">
+              <div class="flex items-baseline justify-between mb-3">
+                <h2 class="text-lg sm:text-2xl font-extrabold text-[#141416]">Trending Now</h2>
+                <span class="text-xs text-zinc-500">Flagship picks</span>
+              </div>
+              <div id="go-app-trending-list" class="go-trending-list" tabindex="0" role="region" aria-label="Trending watches, scroll horizontally"></div>
+            </section>
             <div id="go-app-watch-collections" class="go-collection-stack"></div>
             <div id="go-app-product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
           </div>
