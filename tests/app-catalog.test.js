@@ -47,7 +47,7 @@ function setup(fetch, session = storage(), local = storage()) {
   };
   const context = vm.createContext({ window, document, fetch, sessionStorage: session, localStorage: local, console, setTimeout, URL });
   vm.runInContext(filterSource, context);
-  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode, quickAddToCart, filterAndSort }; })();");
+  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, renderHero, switchMode, quickAddToCart, filterAndSort }; })();");
   vm.runInContext(exposed, context);
   return { app: window.testApp, filter: window.GEARORBIT_PRODUCT_FILTER, nodes, session, local, window };
 }
@@ -68,7 +68,7 @@ test("word-boundary filters exclude apparel and gift cards without hiding dress 
   assert.equal(app.normalizeProduct(product(2, "GPS Tracker", "Electronics"), false).isTech, true);
   assert.equal(app.normalizeProduct(product(3, "Mystery Device", "Electronics"), true).isTech, true);
   assert.equal(app.normalizeProduct(product(4, "Watch charger", "Accessories"), true).isTech, true);
-  assert.equal(app.normalizeProduct(product(5, "Automatic Watch"), false).comparePrice, 2500);
+  assert.equal(app.normalizeProduct(product(5, "Automatic Watch"), false).comparePrice, null);
   assert.equal(app.normalizeProduct(product(5, "Automatic Watch", "Watches", "1000", "3000"), false).comparePrice, 3000);
   assert.equal(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(filterSource + appSource), false);
 });
@@ -100,7 +100,7 @@ test("collection chips use Shopify membership and ignore stale responses", async
   assert.match(nodes["go-app-product-grid"].innerHTML, /Women&#39;s Watch/);
   assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Men&#39;s Watch|Romper/);
   assert.equal(requested.length, 2);
-  assert.ok(session.getItem("gearorbit_app_collection_v62_ladies-special"));
+  assert.ok(session.getItem("gearorbit_app_collection_v63_ladies-special"));
   const reloaded = setup(() => { throw new Error("unexpected request"); }, session);
   reloaded.app.appState.activeWatchCol = "women";
   reloaded.app.loadSelectedCollection();
@@ -111,7 +111,7 @@ test("catalog paints local cache synchronously and saves both caches", async () 
   const session = storage();
   const local = storage();
   const cached = { ts: 1, items: [{ id: 8, title: "Cached Watch", url: "/products/cached", price: 500, comparePrice: 2000, isTech: false, available: true }] };
-  local.setItem("gearorbit_app_catalog_v62", JSON.stringify(cached));
+  local.setItem("gearorbit_app_catalog_v63", JSON.stringify(cached));
   let respond;
   const { app, nodes } = setup(() => new Promise(resolve => { respond = resolve; }), session, local);
   const loading = app.loadCatalog();
@@ -119,8 +119,8 @@ test("catalog paints local cache synchronously and saves both caches", async () 
   respond({ ok: true, json: async () => ({ products: [product(9, "New Watch")] }) });
   await loading;
   assert.match(nodes["go-app-product-grid"].innerHTML, /New Watch/);
-  assert.ok(session.getItem("gearorbit_app_catalog_v62").includes("New Watch"));
-  assert.ok(local.getItem("gearorbit_app_catalog_v62").includes("New Watch"));
+  assert.ok(session.getItem("gearorbit_app_catalog_v63").includes("New Watch"));
+  assert.ok(local.getItem("gearorbit_app_catalog_v63").includes("New Watch"));
 });
 
 test("Tech Hub categories use whole words and keep unrelated gadgets in All Gadgets", () => {
@@ -147,7 +147,9 @@ test("featured ordering, budget, sort and search compose with collection filteri
   let html = nodes["go-app-product-grid"].innerHTML;
   assert.ok(html.indexOf("Smartwatch") < html.indexOf("Basic Watch"));
   assert.match(html, /40% OFF/);
-  assert.match(html, /BESTSELLER/);
+  assert.match(html, /FEATURED/);
+  assert.equal((html.match(/% OFF/g) || []).length, 1);
+  assert.doesNotMatch(html, /₹3,700|₹2,300/);
   assert.equal(app.normalizeProduct(products[3], false).flagship, false);
   app.appState.budget = "middle";
   app.appState.search = "watch";
@@ -196,6 +198,22 @@ test("mode switch retains preview parameters in the storefront URL", () => {
   window.location.href = "https://example.com" + url;
   app.switchMode("watches");
   assert.equal(url, "/?preview_theme_id=123&token=abc#products");
+});
+
+test("hero switches between uncropped banner assets without overlay copy", () => {
+  const { app, nodes, window } = setup(() => {});
+  window.GEARORBIT_ASSETS = {
+    heroBanner1: "watch.jpg", techhubSlide1: "tech.jpg", imgHero: "portrait.jpg"
+  };
+  nodes["go-app-hero-img"] = {};
+  nodes["go-app-hero-dots"] = { innerHTML: "", querySelectorAll: () => [] };
+  app.renderHero();
+  assert.equal(nodes["go-app-hero-img"].src, "watch.jpg");
+  assert.equal((nodes["go-app-hero-dots"].innerHTML.match(/data-hero-dot=/g) || []).length, 3);
+  app.appState.mode = "techhub";
+  app.renderHero();
+  assert.equal(nodes["go-app-hero-img"].src, "tech.jpg");
+  assert.match(nodes["go-app-hero-img"].alt, /Tech Hub/);
 });
 
 test("trending shows at most eight qualifying watches and follows active mode and filters", async () => {

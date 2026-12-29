@@ -55,12 +55,12 @@
   function buildRealAndMrpHtml(priceVal, isLarge, compareAtVal) {
     const real = Number(priceVal) || 0;
     const compareAt = (compareAtVal !== null && compareAtVal !== undefined) ? Number(compareAtVal) : 0;
-    const displayCompare = (isFinite(compareAt) && compareAt > real + 0.005) ? compareAt : (real + 1500);
+    const onSale = isFinite(compareAt) && compareAt > real + 0.005;
+    const discount = onSale ? Math.round((compareAt - real) * 100 / compareAt) : 0;
     if (isLarge) {
-      const discount = Math.round((displayCompare - real) * 100 / displayCompare);
-      return `<span class="text-xl sm:text-2xl font-extrabold">₹${formatInrPrice(real)}</span><span class="text-sm sm:text-base font-medium text-zinc-500 line-through">₹${formatInrPrice(displayCompare)}</span><span class="go-discount">${discount}% OFF</span>`;
+      return `<span class="text-xl sm:text-2xl font-extrabold">₹${formatInrPrice(real)}</span>${onSale ? `<span class="text-sm sm:text-base font-medium text-zinc-500 line-through">₹${formatInrPrice(compareAt)}</span><span class="go-discount">${discount}% OFF</span>` : ""}`;
     }
-    return `<span class="inline-flex items-baseline gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-bold">₹${formatInrPrice(real)}</span><span class="text-[10px] sm:text-[11px] font-medium text-zinc-400 line-through">₹${formatInrPrice(displayCompare)}</span></span>`;
+    return `<span class="inline-flex items-baseline gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-bold">₹${formatInrPrice(real)}</span>${onSale ? `<span class="text-[10px] sm:text-[11px] font-medium text-zinc-400 line-through">₹${formatInrPrice(compareAt)}</span><span class="go-discount">${discount}% OFF</span>` : ""}</span>`;
   }
 
   function getImg(key) {
@@ -3804,8 +3804,7 @@
       stock.classList.toggle("is-unavailable", !available);
     }
     if (stickyPrice) {
-      const stickyDispCompare = hasStickyCompare ? vCompareAt : (Number(vPrice) + 1500);
-      stickyPrice.innerHTML = `<span class="font-extrabold">₹${formatInrPrice(vPrice)}</span> <span class="text-[11px] font-medium text-zinc-400 line-through ml-1">₹${formatInrPrice(stickyDispCompare)}</span>`;
+      stickyPrice.innerHTML = `<span class="font-extrabold">₹${formatInrPrice(vPrice)}</span>${hasStickyCompare ? ` <span class="text-[11px] font-medium text-zinc-400 line-through ml-1">₹${formatInrPrice(vCompareAt)}</span>` : ""}`;
     }
     if (stickyImg) {
       stickyImg.src = currentSlide.url;
@@ -4842,7 +4841,7 @@
               <span class="text-[9px] uppercase tracking-wider text-[#D4AF37] font-bold block truncate">${colMeta.title}</span>
               <h4 class="text-xs font-bold text-white line-clamp-2 leading-snug">${item.name}</h4>
               <div class="flex items-center justify-between mt-1.5">
-                <span class="inline-flex items-baseline gap-1.5 flex-wrap"><span class="text-xs font-extrabold text-amber-300">₹${formatInrPrice(item.price)}</span><span class="text-[10px] font-medium text-zinc-400 line-through">₹${formatInrPrice((item.compareAtPrice && Number(item.compareAtPrice) > Number(item.price) + 0.005) ? item.compareAtPrice : (Number(item.price) + 1500))}</span></span>
+                ${buildRealAndMrpHtml(item.price, false, item.compareAtPrice)}
                 <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#C5A059] text-zinc-950">View →</span>
               </div>
             </div>

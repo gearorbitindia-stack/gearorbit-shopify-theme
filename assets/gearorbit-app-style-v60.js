@@ -2,8 +2,8 @@
   "use strict";
 
   const WISH_KEY = "gearorbit_wishlist_v60";
-  const CACHE_KEY = "gearorbit_app_catalog_v62";
-  const COLLECTION_CACHE_KEY = "gearorbit_app_collection_v62_";
+  const CACHE_KEY = "gearorbit_app_catalog_v63";
+  const COLLECTION_CACHE_KEY = "gearorbit_app_collection_v63_";
   const CACHE_TTL = 300000;
   const productFilter = window.GEARORBIT_PRODUCT_FILTER;
 
@@ -143,8 +143,8 @@
   }
 
   function formatINR(num) {
-    const n = Math.round(Number(num) || 0);
-    return "₹" + n.toLocaleString("en-IN");
+    const n = Number(num) || 0;
+    return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
   }
 
   function getBestImage(p) {
@@ -174,7 +174,7 @@
       variantId: v.id || null,
       available: v.available !== false,
       price: price,
-      comparePrice: rawCompare > price ? rawCompare : price + 1500,
+      comparePrice: rawCompare > price ? rawCompare : null,
       image: getBestImage(p),
       isTech: tech,
       isWatch: productFilter.isWatch(p),
@@ -305,8 +305,7 @@
     return [
       { img: assets.heroBanner1 || assets.imgHero, badge: "", title: "", sub: "" },
       { img: assets.heroBanner2 || assets.imgHero, badge: "", title: "", sub: "" },
-      { img: assets.heroBanner3 || assets.imgHero, badge: "", title: "", sub: "" },
-      { img: assets.imgHero || assets.heroBanner1, badge: "", title: "", sub: "" }
+      { img: assets.heroBanner3 || assets.imgHero, badge: "", title: "", sub: "" }
     ];
   }
 
@@ -318,7 +317,10 @@
     const imgEl = document.getElementById("go-app-hero-img");
     const dotsEl = document.getElementById("go-app-hero-dots");
 
-    if (imgEl && s.img) imgEl.src = s.img;
+    if (imgEl && s.img) {
+      imgEl.src = s.img;
+      imgEl.alt = appState.mode === "techhub" ? "GearOrbit Tech Hub electronics and gadgets" : "GearOrbit featured watches";
+    }
     if (dotsEl) {
       dotsEl.innerHTML = slides.map((_, idx) =>
         `<button type="button" class="go-hero-dot ${idx === appState.heroIdx ? "is-active" : ""}" data-hero-dot="${idx}" aria-label="Slide ${idx + 1}"></button>`
@@ -427,7 +429,8 @@
     const heartSvg = saved
       ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
       : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
-    const discount = Math.round((p.comparePrice - p.price) / p.comparePrice * 100);
+    const onSale = Number(p.comparePrice) > p.price;
+    const discount = onSale ? Math.round((p.comparePrice - p.price) / p.comparePrice * 100) : 0;
     return `
       <article class="go-app-card">
         <div>
@@ -435,14 +438,13 @@
             <a href="${escapeHtml(p.url)}" class="block w-full h-full">
               ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-zinc-400">GearOrbit</div>`}
             </a>
-            ${p.flagship ? '<span class="go-bestseller">BESTSELLER</span>' : ""}
+            ${p.flagship ? '<span class="go-bestseller">FEATURED</span>' : ""}
             <button type="button" class="go-wish-btn ${saved ? "is-saved" : ""}" data-wish-id="${escapeHtml(p.id)}" aria-label="${saved ? "Remove from wishlist" : "Save to wishlist"}" aria-pressed="${saved}">${heartSvg}</button>
           </div>
           <a href="${escapeHtml(p.url)}" class="block mt-2.5 text-[13px] sm:text-sm font-medium leading-snug text-[#141416] line-clamp-2 hover:underline no-underline">${escapeHtml(p.title)}</a>
           <div class="mt-1.5 flex items-baseline gap-2 flex-wrap">
             <span class="text-[15px] sm:text-base font-extrabold text-[#141416]">${formatINR(p.price)}</span>
-            <span class="text-[11px] line-through text-zinc-400">${formatINR(p.comparePrice)}</span>
-            <span class="go-discount">${discount}% OFF</span>
+            ${onSale ? `<span class="text-[11px] line-through text-zinc-400">${formatINR(p.comparePrice)}</span><span class="go-discount">${discount}% OFF</span>` : ""}
           </div>
         </div>
         <button type="button" class="go-app-atc-btn" data-atc-variant="${escapeHtml(p.variantId || "")}" ${!p.available ? "disabled" : ""}>

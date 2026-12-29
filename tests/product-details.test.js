@@ -47,11 +47,18 @@ test("gallery keeps selected variant when variants share an image and updates pr
   renderSingleProductGallery(product);
   assert.equal(state.activeVariantIdx, 1);
   assert.match(nodes["product-main-price"].innerHTML, /₹6,000/);
-  assert.match(nodes["product-main-price"].innerHTML, /₹7,500/);
-  assert.match(nodes["product-main-price"].innerHTML, /20% OFF/);
+  assert.doesNotMatch(nodes["product-main-price"].innerHTML, /line-through|% OFF/);
   assert.equal(nodes["product-stock"].textContent, "Out of stock");
   assert.equal(nodes["product-stock"].classList.contains("is-unavailable"), true);
   assert.match(nodes["go-variant-pills"].innerHTML, /Black \/ Large/);
+});
+
+test("card pricing shows a badge only for an actual compare-at price", () => {
+  const { buildRealAndMrpHtml } = setup();
+  assert.match(buildRealAndMrpHtml(1000, false, 2000), /50% OFF/);
+  for (const compare of [null, 1000, 900]) {
+    assert.doesNotMatch(buildRealAndMrpHtml(1000, false, compare), /line-through|% OFF/);
+  }
 });
 
 test("legacy Tech Hub entry redirects to app view with draft preview parameters", () => {

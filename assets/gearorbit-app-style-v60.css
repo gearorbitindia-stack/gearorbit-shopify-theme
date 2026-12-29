@@ -125,6 +125,18 @@ html, body, #store-frame, .store-viewport {
   display: none;
 }
 @media (max-width: 767px) {
+  .go-product-page :is(
+    #shopify-chat button[aria-label*="chat" i],
+    inbox-online-store-chat button[aria-label*="chat" i],
+    #tidio-chat button[aria-label*="chat" i],
+    #tidio-chat-iframe[title="Chat button"],
+    #tawkchat-minified-wrapper,
+    .crisp-client button[aria-label*="chat" i],
+    .whatsapp-chat-widget a[href*="wa.me"],
+    .whatsapp-chat-widget button[aria-label*="chat" i]
+  ):not([aria-expanded="true"]) {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
   #view-product {
     padding-bottom: 24px !important;
   }
@@ -259,7 +271,7 @@ html, body, #store-frame, .store-viewport {
 }
 
 .go-app-hero-frame { aspect-ratio: 1376 / 768; }
-.go-app-hero-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.go-app-hero-frame img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .go-trust-strip, .go-budget-pills {
   display: flex;
   align-items: center;
