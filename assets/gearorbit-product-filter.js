@@ -14,7 +14,7 @@
 
   function isWatch(product) {
     const text = productText(product);
-    if (/\bwatch\s+(?:chargers?|stands?|docks?|straps?|bands?|cases?)\b/i.test(text)) return false;
+    if (/\b(?:smart|wrist)?watch(?:es)?\s+(?:chargers?|stands?|docks?|straps?|bands?|cases?)\b/i.test(text)) return false;
     return /\b(?:watch|watches|timepieces?|smartwatch|smartwatches|smart\s*watch|chronograph|wristwatch|fitness\s*band|smart\s*band)\b/i.test(text);
   }
 
