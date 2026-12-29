@@ -559,14 +559,16 @@
 
     const watchCollections = document.getElementById("go-app-watch-collections");
     if (watchCollections) {
-      const showWatches = appState.mode === "watches" && appState.activeWatchCol !== "all";
+      const showWatches = appState.mode === "watches";
       watchCollections.hidden = !showWatches;
-      grid.hidden = appState.mode === "watches" ? appState.activeWatchCol !== "all" : false;
+      grid.hidden = showWatches && appState.activeWatchCol !== "all";
       if (showWatches) {
-        if (heading) heading.textContent = "Watch collections";
-        if (countNote) countNote.textContent = "";
         renderWatchCollections(watchCollections);
-        return;
+        if (appState.activeWatchCol !== "all") {
+          if (heading) heading.textContent = "Watch collections";
+          if (countNote) countNote.textContent = "";
+          return;
+        }
       }
     }
 
