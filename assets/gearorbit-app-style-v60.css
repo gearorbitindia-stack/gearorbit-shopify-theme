@@ -60,6 +60,40 @@ html, body, #store-frame, .store-viewport {
   display: none !important;
 }
 
+/* Only target launchers, not the expanded chat panels or their iframe hosts. */
+:is(
+  #shopify-chat button[aria-label*="chat" i],
+  inbox-online-store-chat button[aria-label*="chat" i],
+  #tidio-chat button[aria-label*="chat" i],
+  #tidio-chat-iframe[title="Chat button"],
+  #tawkchat-minified-wrapper,
+  .crisp-client button[aria-label*="chat" i],
+  .whatsapp-chat-widget a[href*="wa.me"],
+  .whatsapp-chat-widget button[aria-label*="chat" i]
+):not([aria-expanded="true"]) {
+  position: fixed !important;
+  right: 12px !important;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
+  opacity: .8;
+  transition: opacity .2s ease;
+}
+:is(
+  #shopify-chat button[aria-label*="chat" i],
+  inbox-online-store-chat button[aria-label*="chat" i],
+  #tidio-chat button[aria-label*="chat" i],
+  #tidio-chat-iframe[title="Chat button"],
+  #tawkchat-minified-wrapper,
+  .crisp-client button[aria-label*="chat" i],
+  .whatsapp-chat-widget a[href*="wa.me"],
+  .whatsapp-chat-widget button[aria-label*="chat" i]
+):is(:hover, :focus-visible, :focus-within) { opacity: 1; }
+
 #go-app-product-grid {
   min-height: 58vh;
 }

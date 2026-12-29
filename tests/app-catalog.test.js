@@ -31,10 +31,12 @@ function setup(fetch, session = storage(), local = storage()) {
   const document = {
     readyState: "loading",
     addEventListener() {},
+    querySelectorAll: () => [],
     getElementById: id => nodes[id] || null
   };
   const window = {
-    location: { search: "", pathname: "/" },
+    location: { search: "", pathname: "/", href: "https://example.com/" },
+    history: { state: null, replaceState() {} },
     SHOPIFY_CONTEXT: {
       storeCollections: [
         { handle: "ladies-special", title: "WOMEN'S WATCHES" },
@@ -43,7 +45,7 @@ function setup(fetch, session = storage(), local = storage()) {
       ]
     }
   };
-  const context = vm.createContext({ window, document, fetch, sessionStorage: session, localStorage: local, console, setTimeout });
+  const context = vm.createContext({ window, document, fetch, sessionStorage: session, localStorage: local, console, setTimeout, URL });
   vm.runInContext(filterSource, context);
   const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode, quickAddToCart, filterAndSort }; })();");
   vm.runInContext(exposed, context);
@@ -166,6 +168,34 @@ test("featured ordering, budget, sort and search compose with collection filteri
   app.renderAppGrid();
   assert.match(nodes["go-app-product-grid"].innerHTML, /Bluetooth Speaker/);
   assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Mini Projector|GPS Tracker/);
+});
+
+test("budget filters include boundary prices without a gap", () => {
+  const { app } = setup(() => {});
+  const prices = [998, 999, 999.99, 1000, 2500, 2500.01];
+  const items = prices.map((price, i) => app.normalizeProduct(product(i, "Watch " + i, "Watches", String(price)), false));
+  for (const [budget, expected] of [
+    ["under", [998, 999, 999.99]],
+    ["middle", [1000, 2500]],
+    ["high", [2500, 2500.01]]
+  ]) {
+    app.appState.budget = budget;
+    app.appState.sort = "low";
+    assert.deepEqual(Array.from(app.filterAndSort(items), p => p.price), expected);
+  }
+});
+
+test("mode switch retains preview parameters in the storefront URL", () => {
+  const { app, window } = setup(async () => ({ ok: true, json: async () => ({ products: [] }) }));
+  window.SHOPIFY_CONTEXT.template = "index";
+  window.location.href = "https://example.com/?preview_theme_id=123&token=abc#products";
+  let url;
+  window.history.replaceState = (state, title, nextUrl) => { url = nextUrl; };
+  app.switchMode("techhub");
+  assert.equal(url, "/?preview_theme_id=123&token=abc&view=techhub#products");
+  window.location.href = "https://example.com" + url;
+  app.switchMode("watches");
+  assert.equal(url, "/?preview_theme_id=123&token=abc#products");
 });
 
 test("trending shows at most eight qualifying watches and follows active mode and filters", async () => {

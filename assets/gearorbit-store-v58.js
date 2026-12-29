@@ -4076,6 +4076,22 @@
 
   function switchPage(pageName, skipScroll, skipHistory) {
     if (
+      pageName === "techhub" &&
+      document.getElementById("go-app-home-shell") &&
+      (window.location.protocol === "http:" || window.location.protocol === "https:") &&
+      !(window.Shopify && window.Shopify.designMode)
+    ) {
+      const target = new URL(ROOT_URL === "/" ? ROOT_URL : ROOT_URL + "/", window.location.origin);
+      const params = new URLSearchParams(window.location.search);
+      params.delete("col");
+      params.delete("product");
+      params.delete("policy");
+      params.set("view", "techhub");
+      target.search = params.toString();
+      window.location.assign(target.href);
+      return;
+    }
+    if (
       pageName === "home" &&
       !skipHistory &&
       (window.location.protocol === "http:" || window.location.protocol === "https:") &&

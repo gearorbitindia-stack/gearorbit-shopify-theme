@@ -411,7 +411,7 @@
     const query = appState.search.trim().toLowerCase();
     return items.filter(p => {
       if (query && !p.title.toLowerCase().includes(query)) return false;
-      if (appState.budget === "under") return p.price < 999;
+      if (appState.budget === "under") return p.price < 1000;
       if (appState.budget === "middle") return p.price >= 1000 && p.price <= 2500;
       if (appState.budget === "high") return p.price >= 2500;
       return true;
@@ -549,9 +549,11 @@
     loadSelectedCollection();
     updateDrawerActive();
     try {
-      const targetUrl = appState.mode === "techhub" ? "/?view=techhub" : "/";
-      if (window.location.pathname === "/") {
-        window.history.replaceState(window.history.state, "", targetUrl);
+      if ((window.SHOPIFY_CONTEXT || {}).template === "index") {
+        const targetUrl = new URL(window.location.href);
+        if (appState.mode === "techhub") targetUrl.searchParams.set("view", "techhub");
+        else targetUrl.searchParams.delete("view");
+        window.history.replaceState(window.history.state, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
       }
     } catch (e) {}
   }

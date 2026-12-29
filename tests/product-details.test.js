@@ -21,13 +21,13 @@ function node() {
   };
 }
 
-function setup() {
+function setup(options = {}) {
   const ids = ["product-main-img", "product-media-mode-bar", "product-main-price", "product-stock", "product-thumb-strip", "go-variant-pills"];
   const nodes = Object.fromEntries(ids.map(id => [id, node()]));
   const document = { getElementById: id => nodes[id] || null, addEventListener() {} };
-  const window = { location: { search: "" }, SHOPIFY_CONTEXT: {}, GEARORBIT_ASSETS: {} };
-  const context = vm.createContext({ window, document, URLSearchParams, console, setTimeout, clearTimeout });
-  const exposed = source.replace(/\}\)\(\);\s*$/, "window.testProduct = { state, renderSingleProductGallery, buildRealAndMrpHtml }; })();");
+  const window = { location: options.location || { search: "" }, SHOPIFY_CONTEXT: options.shopifyContext || {}, GEARORBIT_ASSETS: {}, SHOPIFY_ROUTES: options.routes || {} };
+  const context = vm.createContext({ window, document, URL, URLSearchParams, console, setTimeout, clearTimeout });
+  const exposed = source.replace(/\}\)\(\);\s*$/, "window.testProduct = { state, switchPage, renderSingleProductGallery, buildRealAndMrpHtml }; })();");
   vm.runInContext(exposed, context);
   return { ...window.testProduct, nodes };
 }
@@ -52,6 +52,27 @@ test("gallery keeps selected variant when variants share an image and updates pr
   assert.equal(nodes["product-stock"].textContent, "Out of stock");
   assert.equal(nodes["product-stock"].classList.contains("is-unavailable"), true);
   assert.match(nodes["go-variant-pills"].innerHTML, /Black \/ Large/);
+});
+
+test("legacy Tech Hub entry redirects to app view with draft preview parameters", () => {
+  let destination;
+  const location = {
+    protocol: "https:", origin: "https://example.com",
+    search: "?preview_theme_id=123&col=techhub&product=9",
+    assign: url => { destination = url; }
+  };
+  const { nodes, switchPage } = setup({ location, routes: { rootUrl: "/en-in/" } });
+  nodes["go-app-home-shell"] = node();
+  switchPage("techhub");
+  assert.equal(destination, "https://example.com/en-in/?preview_theme_id=123&view=techhub");
+});
+
+test("alternate index Tech Hub template starts on the app homepage", () => {
+  const { state } = setup({
+    location: { search: "?view=techhub" },
+    shopifyContext: { template: "index" }
+  });
+  assert.equal(state.page, "home");
 });
 
 test("gallery shows one video control and calculates real compare-at discount", () => {
