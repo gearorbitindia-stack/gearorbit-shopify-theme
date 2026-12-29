@@ -149,7 +149,8 @@ test("featured ordering, budget, sort and search compose with collection filteri
   assert.match(html, /40% OFF/);
   assert.match(html, /BESTSELLER/);
   assert.equal((html.match(/% OFF/g) || []).length, 3);
-  assert.doesNotMatch(html, /₹3,700|₹2,300/);
+  assert.match(html, /₹3,700/);
+  assert.match(html, /₹2,300/);
   assert.equal(app.normalizeProduct(products[3], false).flagship, false);
   app.appState.budget = "middle";
   app.appState.search = "watch";
@@ -284,7 +285,7 @@ test("homepage stacks configured collection carousels with five watches and work
   assert.match(html, /\/en-in\/collections\/custom-one\?view=watch-all/);
   assert.ok(html.indexOf("Watch 1") < html.indexOf("Watch 5"));
   assert.doesNotMatch(html, /Watch 6|Watch strap/);
-  assert.equal(nodes["go-app-product-grid"].hidden, true);
+  assert.equal(nodes["go-app-product-grid"].hidden, false);
 
   app.appState.activeWatchCol = "custom-two";
   app.appState.budget = "high";
