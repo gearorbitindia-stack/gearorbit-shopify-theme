@@ -149,7 +149,7 @@
   </script>
   {{ 'gearorbit-app-style-v60.css' | asset_url | stylesheet_tag }}
   <script>
-    window.GEARORBIT_ASSETS = {
+    Object.assign(window.GEARORBIT_ASSETS, {
       imgHero: {{ 'img-hero.jpg' | asset_url | json }},
       heroBanner1: {{ 'hero-banner-1.jpg' | asset_url | json }},
       heroBanner2: {{ 'hero-banner-2.jpg' | asset_url | json }},
@@ -157,13 +157,14 @@
       techhubSlide1: {{ 'img-techhub-slide-1.jpg' | asset_url | json }},
       techhubSlide2: {{ 'img-techhub-slide-2.jpg' | asset_url | json }},
       techhubSlide3: {{ 'img-techhub-slide-3.jpg' | asset_url | json }}
-    };
+    });
   </script>
 </head>
-<body class="min-h-screen flex flex-col m-0 p-0">
+<body class="min-h-screen flex flex-col m-0 p-0{% if template.name == 'product' %} go-product-page{% endif %}">
   <main id="MainContent" role="main" tabindex="-1" class="flex-1 w-full">
     {{ content_for_layout }}
   </main>
+  <script src="{{ 'gearorbit-product-filter.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'gearorbit-store-v58.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'gearorbit-app-style-v60.js' | asset_url }}" defer></script>
 </body>

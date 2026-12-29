@@ -46,14 +46,21 @@
       : n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  function escapeProductText(value) {
+    return String(value || "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
   function buildRealAndMrpHtml(priceVal, isLarge, compareAtVal) {
     const real = Number(priceVal) || 0;
     const compareAt = (compareAtVal !== null && compareAtVal !== undefined) ? Number(compareAtVal) : 0;
-    const displayCompare = (isFinite(compareAt) && compareAt > real + 0.005) ? compareAt : (real + 1500);
+    const onSale = isFinite(compareAt) && compareAt > real + 0.005;
+    const discount = onSale ? Math.round((compareAt - real) * 100 / compareAt) : 0;
     if (isLarge) {
-      return `<span class="text-xl sm:text-2xl font-extrabold">₹${formatInrPrice(real)}</span><span class="text-sm sm:text-base font-medium text-zinc-500 line-through ml-2">₹${formatInrPrice(displayCompare)}</span>`;
+      return `<span class="text-xl sm:text-2xl font-extrabold">₹${formatInrPrice(real)}</span>${onSale ? `<span class="text-sm sm:text-base font-medium text-zinc-500 line-through">₹${formatInrPrice(compareAt)}</span><span class="go-discount">${discount}% OFF</span>` : ""}`;
     }
-    return `<span class="inline-flex items-baseline gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-bold">₹${formatInrPrice(real)}</span><span class="text-[10px] sm:text-[11px] font-medium text-zinc-400 line-through">₹${formatInrPrice(displayCompare)}</span></span>`;
+    return `<span class="inline-flex items-baseline gap-1.5 flex-wrap"><span class="text-xs sm:text-sm font-bold">₹${formatInrPrice(real)}</span>${onSale ? `<span class="text-[10px] sm:text-[11px] font-medium text-zinc-400 line-through">₹${formatInrPrice(compareAt)}</span><span class="go-discount">${discount}% OFF</span>` : ""}</span>`;
   }
 
   function getImg(key) {
@@ -2265,7 +2272,7 @@
   function formatFutureProductTitle(rawTitle, isFuture) {
     const clean = String(rawTitle || "").trim();
     if (!isFuture || !clean) return clean;
-    if (/^gear\s*orbit/i.test(clean)) {
+    if (/^gear\s*orbit\b/i.test(clean)) {
       return clean.replace(/^gear\s*orbit\s*[-–—:]?\s*/i, "GearOrbit ");
     }
     return "GearOrbit " + clean;
@@ -2564,7 +2571,7 @@
       initialPolicyKey = resolvePolicyKey(qPolicy);
     }
     if (qView === "techhub" || (initialPage === "collection" && initialCol === "techhub")) {
-      initialPage = "techhub";
+      initialPage = (qView === "techhub" && CTX.template === "index") ? "home" : "techhub";
       initialCol = "techhub";
     } else if (qView === "home" || qView === "collection" || qView === "product" || qView === "page" || qView === "giftcard") {
       initialPage = qView;
@@ -2609,7 +2616,7 @@
       PRODUCTS = deduplicateCatalog(parsed.products);
       liveCatalogSynced = true;
       Object.keys(COLLECTIONS_META).forEach(k => {
-        const cnt = PRODUCTS.filter(p => p.collection === k).length;
+        const cnt = PRODUCTS.filter(p => p.collection === k && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p)).length;
         const el = document.getElementById("count-col-" + k);
         if (el) el.textContent = "View All " + cnt + " Products";
       });
@@ -2802,7 +2809,7 @@
 
 
       Object.keys(COLLECTIONS_META).forEach(k => {
-        const cnt = PRODUCTS.filter(p => p.collection === k).length;
+        const cnt = PRODUCTS.filter(p => p.collection === k && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p)).length;
         const el = document.getElementById("count-col-" + k);
         if (el) el.textContent = "View All " + cnt + " Products";
       });
@@ -2990,7 +2997,7 @@
     const keys = Object.keys(COLLECTIONS_META).filter(k => k !== "techhub");
     bar.innerHTML = keys.map(key => {
       const meta = COLLECTIONS_META[key];
-      const count = PRODUCTS.filter(p => p.collection === key).length;
+      const count = PRODUCTS.filter(p => p.collection === key && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p)).length;
       const active = state.activeCollection === key;
       const countTxt = liveCatalogSynced ? (" (" + count + ")") : "";
       const label = key === "techhub" ? ("⚡ " + meta.title + countTxt) : (meta.title + countTxt);
@@ -3040,7 +3047,8 @@
   function bindProductCardsInContainer(container) {
     if (!container) return;
     container.querySelectorAll("[data-product-id]").forEach(card => {
-      card.addEventListener("click", () => {
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("button, a")) return;
         const pid = parseInt(card.dataset.productId, 10);
         openProductPage(pid, false);
       });
@@ -3049,8 +3057,9 @@
 
   function renderHomeAndRelatedSliders() {
     PRODUCTS = deduplicateCatalog(PRODUCTS);
-    const watchOnlyProducts = PRODUCTS.filter(p => p.collection !== "techhub");
-    const techHubProducts = PRODUCTS.filter(p => p.collection === "techhub");
+    const visibleProducts = PRODUCTS.filter(p => !window.GEARORBIT_PRODUCT_FILTER.isExcluded(p));
+    const watchOnlyProducts = visibleProducts.filter(p => p.collection !== "techhub");
+    const techHubProducts = visibleProducts.filter(p => p.collection === "techhub");
     const thCountNote = document.getElementById("home-techhub-count-note");
     if (thCountNote) {
       thCountNote.textContent = techHubProducts.length > 0
@@ -3071,11 +3080,11 @@
       const colMeta = COLLECTIONS_META[activeCol] || COLLECTIONS_META.smarttech;
       const relHeading = document.getElementById("related-collection-heading");
       if (relHeading) {
-        relHeading.textContent = "More in " + colMeta.title;
+        relHeading.textContent = "More from " + colMeta.title;
       }
       const viewAllBtn = document.getElementById("btn-view-all-related-col");
       if (viewAllBtn) {
-        viewAllBtn.textContent = "View All " + colMeta.title + " →";
+        viewAllBtn.textContent = "More →";
         viewAllBtn.onclick = () => {
           state.activeCollection = activeCol;
           state.filter = "all";
@@ -3088,33 +3097,36 @@
           }
         };
       }
-      const allInCol = PRODUCTS.filter(p => p.collection === activeCol);
+      const allInCol = visibleProducts.filter(p => p.collection === activeCol);
       const currIdx = allInCol.findIndex(p => activeProd && p.id === activeProd.id);
       const rotatedSameCol = currIdx >= 0
         ? [...allInCol.slice(currIdx + 1), ...allInCol.slice(0, currIdx)]
         : allInCol.filter(p => !activeProd || p.id !== activeProd.id);
-      const fourCollectionWatches = (rotatedSameCol.length >= 4 ? rotatedSameCol : [...rotatedSameCol, ...(activeProd ? [activeProd] : [])]).slice(0, 4);
+      const fourCollectionWatches = rotatedSameCol.slice(0, 12);
       relTrack.innerHTML = fourCollectionWatches.map(item => {
-        const itemMeta = COLLECTIONS_META[item.collection] || colMeta;
+        const variant = (item.variants || []).find(v => v.id && v.available !== false);
         return `
-          <div class="store-card rounded-xl overflow-hidden border flex flex-col justify-between cursor-pointer hover:shadow-md transition"
-               style="background-color: ${state.cardBg}; border-color: rgba(197,160,89,0.28);"
-               data-product-id="${item.id}">
-            <div class="aspect-square overflow-hidden p-0">
-              <img src="${getImg(item.imgKey)}" alt="${item.name}" loading="lazy" loading="lazy" decoding="async" class="w-full h-full object-cover block" />
-            </div>
-            <div class="p-3 sm:p-3.5 flex flex-col gap-1">
-              <span class="text-[10px] uppercase tracking-wider text-[#D4AF37] font-semibold truncate">${itemMeta.title}</span>
-              <h4 class="text-xs sm:text-sm font-semibold line-clamp-2 min-h-[2rem]">${item.name}</h4>
-              <div class="flex items-center justify-between mt-2 pt-2 border-t border-black/10">
-                ${buildRealAndMrpHtml(item.price, false, item.compareAtPrice)}
-                <span class="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style="background-color: ${state.accent}; color: #111111;">View Details</span>
+          <div class="go-app-card go-related-card" data-product-id="${item.id}" role="link" tabindex="0" aria-label="${escapeProductText(item.name)}">
+            <div>
+              <div class="go-app-card-imgwrap">
+                <img src="${escapeProductText(getImg(item.imgKey))}" alt="" loading="lazy" decoding="async" />
+                ${item.shopifyId ? `<button type="button" class="go-wish-btn" data-related-wish="${item.shopifyId}" aria-label="Save to wishlist" aria-pressed="false">♡</button>` : ""}
               </div>
+              <h4 class="go-related-title">${escapeProductText(item.name)}</h4>
+              <div>${buildRealAndMrpHtml(item.price, false, item.compareAtPrice)}</div>
             </div>
+            <button type="button" class="go-app-atc-btn" ${variant ? `data-related-atc="${variant.id}"` : "disabled"}>${variant ? "ADD TO CART" : "SOLD OUT"}</button>
           </div>
         `;
       }).join("");
       bindProductCardsInContainer(relTrack);
+      relTrack.querySelectorAll(".go-related-card").forEach(card => card.addEventListener("keydown", event => {
+        if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          card.click();
+        }
+      }));
+      document.dispatchEvent(new CustomEvent("gearorbit:related-rendered"));
     }
   }
 
@@ -3142,7 +3154,8 @@
     PRODUCTS = deduplicateCatalog(PRODUCTS);
     renderHomeAndRelatedSliders();
     const meta = COLLECTIONS_META[state.activeCollection] || COLLECTIONS_META.smarttech;
-    const totalInCol = PRODUCTS.filter(item => item.collection === state.activeCollection).length;
+    const collectionProducts = PRODUCTS.filter(item => item.collection === state.activeCollection && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(item));
+    const totalInCol = collectionProducts.length;
     const bTitle = document.getElementById("collection-banner-title");
     const bBread = document.getElementById("collection-banner-breadcrumb");
     const bSub = document.getElementById("collection-banner-subtitle");
@@ -3185,7 +3198,7 @@
       }
     }
 
-    let list = PRODUCTS.filter(item => item.collection === state.activeCollection);
+    let list = collectionProducts.slice();
     if (isTechHubView && state.techSubFilter && state.techSubFilter !== "all") {
       list = list.filter(item => getTechHubSubcategory(item) === state.techSubFilter);
     }
@@ -3256,7 +3269,7 @@
 
   function renderTechHubView() {
     PRODUCTS = deduplicateCatalog(PRODUCTS);
-    const allTech = PRODUCTS.filter(item => item.collection === "techhub");
+    const allTech = PRODUCTS.filter(item => item.collection === "techhub" && !window.GEARORBIT_PRODUCT_FILTER.isExcluded(item));
     const countEl = document.getElementById("techhub-total-count");
     if (countEl) {
       countEl.textContent = (!liveCatalogSynced && allTech.length === 0) ? "..." : String(allTech.length);
@@ -3399,11 +3412,6 @@
     const jumpBtn = document.getElementById("btn-jump-more-photos");
     if (badgeEl) badgeEl.textContent = resolvedMore.length + " HD Photos";
     if (jumpEl) jumpEl.textContent = String(resolvedMore.length);
-    const moreSpecItem = document.getElementById("spec-item-morephotos");
-    if (moreSpecItem) {
-      if (resolvedMore.length > 0) moreSpecItem.classList.remove("hidden");
-      else moreSpecItem.classList.add("hidden");
-    }
     if (jumpBtn) {
       if (resolvedMore.length > 0) jumpBtn.classList.remove("hidden");
       else jumpBtn.classList.add("hidden");
@@ -3612,14 +3620,12 @@
     }
   }
 
+  let productGalleryPausedUntil = 0;
   function renderSingleProductGallery(prod, slideDirection) {
     const mainImg = document.getElementById("product-main-img");
     const mainVid = document.getElementById("product-main-video");
     const mainIframe = document.getElementById("product-main-iframe");
     const modeBar = document.getElementById("product-media-mode-bar");
-    const btnModeVid = document.getElementById("btn-mode-video");
-    const btnModePho = document.getElementById("btn-mode-photos");
-    const lblVidCnt = document.getElementById("label-video-count");
     if (!mainImg) return;
 
     const prodVideos = Array.isArray(prod.videos) ? prod.videos : [];
@@ -3631,20 +3637,12 @@
     if (modeBar) {
       if (hasVideo) {
         modeBar.classList.remove("hidden");
-        if (lblVidCnt) lblVidCnt.textContent = "Video (" + prodVideos.length + ")";
-        if (btnModeVid && btnModePho) {
-          if (state.activeMediaMode === "video") {
-            btnModeVid.className = "px-3 py-1 rounded-full flex items-center gap-1 transition bg-amber-500 text-zinc-950 font-bold";
-            btnModePho.className = "px-3 py-1 rounded-full flex items-center gap-1 transition text-zinc-200 hover:text-white";
-          } else {
-            btnModePho.className = "px-3 py-1 rounded-full flex items-center gap-1 transition bg-amber-500 text-zinc-950 font-bold";
-            btnModeVid.className = "px-3 py-1 rounded-full flex items-center gap-1 transition text-zinc-200 hover:text-white";
-          }
-        }
       } else {
         modeBar.classList.add("hidden");
       }
     }
+    const nextVideo = document.getElementById("go-next-product-video");
+    if (nextVideo) nextVideo.classList.toggle("hidden", !hasVideo || prodVideos.length < 2 || state.activeMediaMode !== "video");
 
     const allImages = getAllProductImagesList(prod);
     const totalImgCount = Math.max(1, allImages.length);
@@ -3738,9 +3736,6 @@
     }
 
     // Update active variant index if current image matches a specific variant
-    if (currentSlide.variantIdx >= 0) {
-      state.activeVariantIdx = currentSlide.variantIdx;
-    }
     const variants = Array.isArray(prod.variants) && prod.variants.length > 0 ? prod.variants : [{ title: "Default", imgKey: prod.imgKey }];
     const activeVar = variants[state.activeVariantIdx] || variants[0];
 
@@ -3802,9 +3797,14 @@
     const stickyPrice = document.getElementById("sticky-bar-price");
     const stickyImg = document.getElementById("sticky-bar-img");
     if (mainPrice) mainPrice.innerHTML = buildRealAndMrpHtml(vPrice, true, vCompareAt);
+    const stock = document.getElementById("product-stock");
+    if (stock) {
+      const available = activeVar.available !== false;
+      stock.textContent = available ? "In stock" : "Out of stock";
+      stock.classList.toggle("is-unavailable", !available);
+    }
     if (stickyPrice) {
-      const stickyDispCompare = hasStickyCompare ? vCompareAt : (Number(vPrice) + 1500);
-      stickyPrice.innerHTML = `<span class="font-extrabold">₹${formatInrPrice(vPrice)}</span> <span class="text-[11px] font-medium text-zinc-400 line-through ml-1">₹${formatInrPrice(stickyDispCompare)}</span>`;
+      stickyPrice.innerHTML = `<span class="font-extrabold">₹${formatInrPrice(vPrice)}</span>${hasStickyCompare ? ` <span class="text-[11px] font-medium text-zinc-400 line-through ml-1">₹${formatInrPrice(vCompareAt)}</span>` : ""}`;
     }
     if (stickyImg) {
       stickyImg.src = currentSlide.url;
@@ -3814,31 +3814,18 @@
     // Variant thumbnails strip
     const thumbStrip = document.getElementById("product-thumb-strip");
     if (thumbStrip) {
-      const videoThumbHtml = hasVideo ? prodVideos.map((vidItem, vIdx) => {
-        const isVidActive = (state.activeMediaMode === "video" && state.activeVideoIdx === vIdx);
-        const vidLabel = prodVideos.length > 1 ? ("▶ Video " + (vIdx + 1)) : "▶ Video";
-        return `
-        <button type="button" data-play-video-idx="${vIdx}"
-          class="flex flex-col items-center gap-1 group focus:outline-none"
-          title="Watch ${vidLabel}">
-          <span class="w-14 h-14 rounded-full overflow-hidden border-2 transition bg-zinc-950 text-amber-400 p-0.5 flex items-center justify-center relative ${isVidActive ? 'border-amber-500 scale-105 shadow-md ring-2 ring-amber-400/50' : 'border-amber-500/50 opacity-90 hover:opacity-100'}">
-            <img src="${(vidItem && vidItem.poster) ? vidItem.poster : currentSlide.url}" alt="${vidLabel}" class="w-full h-full object-cover rounded-full opacity-55" />
-            <span class="absolute inset-0 flex items-center justify-center text-base font-bold text-amber-300 drop-shadow">▶</span>
-          </span>
-          <span class="text-[10px] font-bold text-amber-700 max-w-[68px] truncate ${isVidActive ? 'underline' : ''}">${vidLabel}</span>
-        </button>`;
-      }).join("") : "";
+      const videoThumbHtml = hasVideo ? `<button type="button" data-play-video-idx="0" class="go-variant-thumb" aria-label="Play video"><span class="go-video-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span><span>Video</span></button>` : "";
 
       thumbStrip.innerHTML = videoThumbHtml + variants.map((v, idx) => {
         const isSelected = (state.activeMediaMode !== "video" && idx === state.activeVariantIdx);
         return `
           <button type="button" data-var-idx="${idx}"
-            class="flex flex-col items-center gap-1 group focus:outline-none"
-            title="${v.title}">
-            <span class="w-14 h-14 rounded-full overflow-hidden border-2 transition p-0 flex items-center justify-center ${isSelected ? 'border-amber-500 scale-105 shadow-md ring-2 ring-amber-400/50' : 'border-black/15 opacity-85 hover:opacity-100'}">
-              <img src="${getImg(v.thumbImg || v.imgKey)}" alt="${v.title}" class="w-full h-full object-cover rounded-full block" style="filter: ${v.filter || 'none'};" />
+            class="go-variant-thumb" aria-pressed="${isSelected}"
+            title="${escapeProductText(v.title)}">
+            <span class="go-variant-image ${isSelected ? 'is-selected' : ''}">
+              <img src="${escapeProductText(getImg(v.thumbImg || v.imgKey))}" alt="${escapeProductText(v.title)}" class="w-full h-full object-cover rounded-full block" style="filter: ${v.filter || 'none'};" />
             </span>
-            <span class="text-[10px] font-medium max-w-[68px] truncate ${isSelected ? 'font-bold underline text-amber-800' : 'opacity-75'}">${v.title}</span>
+            <span>${escapeProductText(v.title)}</span>
           </button>
         `;
       }).join("");
@@ -3864,6 +3851,16 @@
           renderSingleProductGallery(prod, "next");
         });
       });
+    }
+    const pills = document.getElementById("go-variant-pills");
+    if (pills) {
+      const imageKeys = new Set(variants.map(v => getImg(v.thumbImg || v.imgKey)));
+      const needsPills = variants.length > 1 && imageKeys.size < variants.length;
+      pills.innerHTML = needsPills ? variants.map((v, idx) => `<button type="button" data-pill-variant="${idx}" aria-pressed="${idx === state.activeVariantIdx}" class="${idx === state.activeVariantIdx ? "is-selected" : ""}">${escapeProductText(v.title)}</button>`).join("") : "";
+      pills.querySelectorAll("[data-pill-variant]").forEach(btn => btn.addEventListener("click", () => {
+        const thumb = thumbStrip && thumbStrip.querySelector(`[data-var-idx="${btn.dataset.pillVariant}"]`);
+        if (thumb) thumb.click();
+      }));
     }
   }
   function openProductPage(productId, openMorePhotosByDefault, skipScroll, skipHistory) {
@@ -3991,7 +3988,7 @@
     buildProductSpecsHTML(prod);
 
     state.allSpecsExpanded = false;
-    ["morephotos", "features", "benefits", "tech", "care", "return", "shipping"].forEach(k => {
+    ["description", "morephotos", "tech", "shipping"].forEach(k => {
       const pEl = document.getElementById("panel-" + k);
       const cEl = document.getElementById("chev-" + k);
       if (!pEl || !cEl) return;
@@ -4002,6 +3999,8 @@
         pEl.classList.add("hidden");
         cEl.classList.remove("open");
       }
+      const button = document.querySelector(`.spec-dropdown-btn[data-spec="${k}"]`);
+      if (button) button.setAttribute("aria-expanded", String(k === "morephotos" && !!openMorePhotosByDefault));
     });
     const toggleBtn = document.getElementById("btn-toggle-all-specs");
     if (toggleBtn) toggleBtn.textContent = "Expand All Specs";
@@ -4076,6 +4075,22 @@
 
   function switchPage(pageName, skipScroll, skipHistory) {
     if (
+      pageName === "techhub" &&
+      document.getElementById("go-app-home-shell") &&
+      (window.location.protocol === "http:" || window.location.protocol === "https:") &&
+      !(window.Shopify && window.Shopify.designMode)
+    ) {
+      const target = new URL(ROOT_URL === "/" ? ROOT_URL : ROOT_URL + "/", window.location.origin);
+      const params = new URLSearchParams(window.location.search);
+      params.delete("col");
+      params.delete("product");
+      params.delete("policy");
+      params.set("view", "techhub");
+      target.search = params.toString();
+      window.location.assign(target.href);
+      return;
+    }
+    if (
       pageName === "home" &&
       !skipHistory &&
       (window.location.protocol === "http:" || window.location.protocol === "https:") &&
@@ -4087,6 +4102,7 @@
     }
     if (pageName !== "product") stopProductVideoPlayback();
     state.page = pageName;
+    document.body.classList.toggle("go-product-page", pageName === "product");
     ["home", "collection", "techhub", "product", "page", "giftcard"].forEach(p => {
       const sec = document.getElementById("view-" + p);
       if (sec) {
@@ -4608,6 +4624,7 @@
         const chev = document.getElementById("chev-" + key);
         if (!panel || !chev) return;
         const isHidden = panel.classList.contains("hidden");
+        btn.setAttribute("aria-expanded", String(isHidden));
         if (isHidden) {
           panel.classList.remove("hidden");
           chev.classList.add("open");
@@ -4775,7 +4792,8 @@
         else searchClearBtn.classList.add("hidden");
       }
       const isTechSearch = (state.page === "techhub") || (state.page === "product" && state.activeCollection === "techhub");
-      const scopedCatalog = PRODUCTS.filter(item => isTechSearch ? item.collection === "techhub" : item.collection !== "techhub");
+      const scopedCatalog = PRODUCTS.filter(item => !window.GEARORBIT_PRODUCT_FILTER.isExcluded(item) &&
+        (isTechSearch ? item.collection === "techhub" : item.collection !== "techhub"));
       let matched = scopedCatalog;
       if (q.length > 0) {
         matched = scopedCatalog.filter(item => {
@@ -4823,7 +4841,7 @@
               <span class="text-[9px] uppercase tracking-wider text-[#D4AF37] font-bold block truncate">${colMeta.title}</span>
               <h4 class="text-xs font-bold text-white line-clamp-2 leading-snug">${item.name}</h4>
               <div class="flex items-center justify-between mt-1.5">
-                <span class="inline-flex items-baseline gap-1.5 flex-wrap"><span class="text-xs font-extrabold text-amber-300">₹${formatInrPrice(item.price)}</span><span class="text-[10px] font-medium text-zinc-400 line-through">₹${formatInrPrice((item.compareAtPrice && Number(item.compareAtPrice) > Number(item.price) + 0.005) ? item.compareAtPrice : (Number(item.price) + 1500))}</span></span>
+                ${buildRealAndMrpHtml(item.price, false, item.compareAtPrice)}
                 <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#C5A059] text-zinc-950">View →</span>
               </div>
             </div>
@@ -4917,7 +4935,27 @@
       switchPage("collection");
     });
     if (backHome) backHome.addEventListener("click", () => switchPage("home"));
-    if (backCol) backCol.addEventListener("click", () => switchPage("collection"));
+    if (backCol) backCol.addEventListener("click", () => {
+      if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) window.history.back();
+      else window.location.href = ROOT_URL;
+    });
+
+    const videoButton = document.getElementById("btn-mode-video");
+    if (videoButton) videoButton.addEventListener("click", () => {
+      const prod = PRODUCTS.find(p => p.id === state.activeProductId);
+      if (!prod || !prod.videos || !prod.videos.length) return;
+      state.activeVideoIdx = 0;
+      state.activeMediaMode = "video";
+      renderSingleProductGallery(prod);
+    });
+    const nextVideoButton = document.getElementById("go-next-product-video");
+    if (nextVideoButton) nextVideoButton.addEventListener("click", () => {
+      const prod = PRODUCTS.find(p => p.id === state.activeProductId);
+      if (!prod || !prod.videos || prod.videos.length < 2) return;
+      state.activeVideoIdx = (state.activeVideoIdx + 1) % prod.videos.length;
+      state.activeMediaMode = "video";
+      renderSingleProductGallery(prod);
+    });
 
     document.querySelectorAll("[data-goto]").forEach(el => {
       el.addEventListener("click", (e) => {
@@ -5141,7 +5179,7 @@
       if (initialPage === "techhub") {
         safeReplaceState(buildHistoryState({ page: "techhub" }), "/?view=techhub");
       } else if (initialPage === "home") {
-        safeReplaceState(buildHistoryState({ page: "home" }), buildStateUrl("home"));
+        safeReplaceState(buildHistoryState({ page: "home" }), state.isTechHubSession ? "/?view=techhub" : buildStateUrl("home"));
       } else if (initialPage === "collection") {
         safeReplaceState(buildHistoryState({ page: "home" }), buildStateUrl("home"));
         safePushState(buildHistoryState({ page: "collection" }), buildStateUrl("collection"));
@@ -5184,8 +5222,12 @@
           const targetPid = st.activeProductId || state.activeProductId;
           openProductPage(targetPid, false, false, true);
         } else if (st.page === "techhub") {
-          renderTechHubView();
-          switchPage("techhub", false, true);
+          if (document.getElementById("go-app-home-shell")) {
+            switchPage("home", false, true);
+          } else {
+            renderTechHubView();
+            switchPage("techhub", false, true);
+          }
         } else if (st.page === "collection") {
           renderCollectionView();
           switchPage("collection", false, true);
@@ -5286,43 +5328,6 @@
       if (Date.now() < morePhotosPausedUntil) return;
       stepMorePhotosSlider(1);
     }, 2600);
-
-    // Pause product main photo auto-slide briefly when user manually clicks variant or arrow
-    let productGalleryPausedUntil = 0;
-    ["btn-prev-img", "btn-next-img", "product-thumb-strip", "colorway-select"].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.addEventListener("click", () => { productGalleryPausedUntil = Date.now() + 7000; });
-        el.addEventListener("touchstart", () => { productGalleryPausedUntil = Date.now() + 7000; }, { passive: true });
-      }
-    });
-
-    // Universal Product Page Image Auto-Slider (Auto-slides all available images side-by-side for current & future products)
-    const galleryCard = document.querySelector("#view-product .store-card");
-    if (galleryCard) {
-      galleryCard.addEventListener("mouseenter", () => { productGalleryPausedUntil = Date.now() + 10000; });
-      galleryCard.addEventListener("touchstart", () => { productGalleryPausedUntil = Date.now() + 10000; }, { passive: true });
-    }
-
-    setInterval(() => {
-      const now = Date.now();
-      // Only auto-slide when on a Product Page, in photo mode, and not paused by user touch/click
-      if (state.page === "product" && state.activeMediaMode !== "video" && now >= productGalleryPausedUntil) {
-        const lbMod = document.getElementById("lightbox-modal");
-        if (!lbMod || lbMod.classList.contains("hidden")) {
-          const prod = PRODUCTS.find(p => p.id === state.activeProductId) || PRODUCTS[0];
-          if (prod) {
-            const allImgs = getAllProductImagesList(prod);
-            if (allImgs.length > 1) {
-              state.activeGalleryIdx = (state.activeGalleryIdx + 1) % allImgs.length;
-              renderSingleProductGallery(prod, "next");
-            }
-          }
-        }
-      }
-    }, 2800);
-
-
 
     trySyncLiveShopifyProducts();
   });
