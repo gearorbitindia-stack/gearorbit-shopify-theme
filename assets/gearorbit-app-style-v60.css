@@ -1,4 +1,4 @@
-/* GearOrbit V60 App Style Theme Layer */
+/* GearOrbit V60 App Style Theme Layer  */
 :root {
   --go-app-bg: #FAFAF7;
   --go-app-card: #F2F1ED;
@@ -198,6 +198,7 @@ html, body, #store-frame, .store-viewport {
   color: #141416 !important;
   border-color: rgba(20, 20, 22, 0.1) !important;
 }
+#cart-drawer-modal [data-qty-change="remove"] { color: #B91C1C; }
 #cart-drawer-modal .border-white\/10,
 #cart-drawer-modal .border-white\/20,
 #cart-drawer-modal .divide-white\/10 > * + * {
