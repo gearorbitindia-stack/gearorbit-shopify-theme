@@ -115,7 +115,7 @@
             <input type="hidden" name="type" value="product">
             <div class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white border border-black/10 shadow-sm focus-within:border-[#C5A049] transition">
               <svg class="w-5 h-5 text-[#141416] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <input
+              <input id="go-app-search"
                 type="search"
                 name="q"
                 placeholder="Search watches, gadgets &amp; brands"
@@ -128,15 +128,17 @@
 
           <!-- 3. Rounded Hero Banner Carousel + Gold Pill Dots -->
           <div class="max-w-5xl mx-auto">
-            <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] max-h-[340px] rounded-2xl overflow-hidden bg-[#111114] shadow-md">
+            <div class="go-app-hero-frame relative w-full rounded-2xl overflow-hidden bg-[#111114] shadow-md">
               <img id="go-app-hero-img" src="{{ 'hero-banner-1.jpg' | asset_url }}" alt="GearOrbit Featured Banner" class="w-full h-full object-cover transition-opacity duration-300" />
-              <div id="go-app-hero-overlay" class="hidden absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent flex flex-col justify-center px-6 sm:px-10 text-left">
-                <span id="go-app-hero-badge" class="text-[11px] sm:text-xs font-bold tracking-[0.22em] uppercase text-[#D4AF37]">GEARORBIT</span>
-                <h2 id="go-app-hero-title" class="text-2xl sm:text-4xl font-black text-white tracking-tight mt-1">TECH HUB</h2>
-                <p id="go-app-hero-sub" class="text-[11px] sm:text-sm font-medium text-zinc-200 tracking-wider uppercase mt-1">THE LUXURY GADGET COLLECTION</p>
-              </div>
             </div>
             <div id="go-app-hero-dots" class="flex items-center justify-center gap-1.5 mt-3"></div>
+          </div>
+
+          <div class="go-trust-strip" aria-label="Shopping benefits">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Free Insured Delivery</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 7M4 5v5h5"/></svg>7-Day Easy Return</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Secure UPI &amp; Cards</span>
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18"/></svg>Pan-India Shipping</span>
           </div>
 
           <!-- 4. Shop by Collection Horizontal Pill Chips -->
@@ -145,11 +147,31 @@
             <div id="go-app-col-chips" class="flex items-center gap-2.5 overflow-x-auto go-no-scrollbar pb-1"></div>
           </div>
 
+          <section id="go-app-trending" class="hidden" aria-labelledby="go-app-trending-title">
+            <h2 id="go-app-trending-title" class="text-lg sm:text-2xl font-extrabold text-[#141416] mb-3">Trending Now</h2>
+            <div id="go-app-trending-list" class="go-trending-list"></div>
+          </section>
+
           <!-- 5. App-Style Product Grid (2-col Mobile, 4-col Desktop) -->
           <div class="pt-1">
             <div class="flex items-baseline justify-between mb-3.5">
               <h2 id="go-app-grid-heading" class="text-lg sm:text-2xl font-extrabold text-[#141416]">Featured watches</h2>
               <span id="go-app-grid-count" class="text-xs font-semibold text-zinc-500"></span>
+            </div>
+            <div class="go-filter-bar">
+              <div id="go-budget-pills" class="go-budget-pills" aria-label="Filter by budget">
+                <button type="button" class="is-active" data-budget="all" aria-pressed="true">All</button>
+                <button type="button" data-budget="under" aria-pressed="false">Under ₹999</button>
+                <button type="button" data-budget="middle" aria-pressed="false">₹1,000–₹2,500</button>
+                <button type="button" data-budget="high" aria-pressed="false">₹2,500+</button>
+              </div>
+              <label class="go-sort-label"><span class="sr-only">Sort products</span>
+                <select id="go-app-sort" aria-label="Sort products">
+                  <option value="featured">Featured</option>
+                  <option value="low">Price: Low to High</option>
+                  <option value="high">Price: High to Low</option>
+                </select>
+              </label>
             </div>
             <div id="go-app-product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
           </div>

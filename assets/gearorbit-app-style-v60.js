@@ -2,8 +2,8 @@
   "use strict";
 
   const WISH_KEY = "gearorbit_wishlist_v60";
-  const CACHE_KEY = "gearorbit_app_catalog_v61";
-  const COLLECTION_CACHE_KEY = "gearorbit_app_collection_v61_";
+  const CACHE_KEY = "gearorbit_app_catalog_v62";
+  const COLLECTION_CACHE_KEY = "gearorbit_app_collection_v62_";
   const CACHE_TTL = 300000;
   const productFilter = window.GEARORBIT_PRODUCT_FILTER;
 
@@ -19,17 +19,20 @@
   ];
 
   const TECH_SUBCOLLECTIONS = [
-    { key: "all", label: "All gadgets" },
-    { key: "mobile", label: "Mobile Accessories" },
-    { key: "gps", label: "GPS & Trackers" },
-    { key: "audio", label: "Projectors & Audio" },
-    { key: "gadgets", label: "Smart Gadgets & Cameras" }
+    { key: "all", label: "All Gadgets" },
+    { key: "trackers", label: "Trackers" },
+    { key: "projectors", label: "Projectors" },
+    { key: "audio", label: "Audio" },
+    { key: "cameras", label: "Cameras & Gimbals" }
   ];
 
   const appState = {
     mode: (window.location.search.indexOf("view=techhub") !== -1) ? "techhub" : "watches",
     activeWatchCol: "all",
     activeTechSub: "all",
+    budget: "all",
+    sort: "featured",
+    search: "",
     heroIdx: 0,
     catalog: [],
     loaded: false,
@@ -97,11 +100,12 @@
 
   function classifyTechSub(p) {
     const tags = Array.isArray(p.tags) ? p.tags.join(" ") : (p.tags || "");
-    const t = [p.title, p.product_type, tags].join(" ").toLowerCase();
-    if (/gps|tracker|finder|tag|anti-lost|locator/.test(t)) return "gps";
-    if (/projector|audio|headphone|earbud|speaker|mic|sound/.test(t)) return "audio";
-    if (/mobile|phone|gimbal|charger|cable|stand|case|power\s*bank/.test(t)) return "mobile";
-    return "gadgets";
+    const t = [p.title, p.product_type, tags, p.handle].join(" ").replace(/[-_]/g, " ");
+    if (/\b(?:gps|trackers?|finders?|airtag|anti\s*lost|locators?)\b/i.test(t)) return "trackers";
+    if (/\bprojectors?\b/i.test(t)) return "projectors";
+    if (/\b(?:gimbals?|cameras?|webcams?)\b/i.test(t)) return "cameras";
+    if (/\b(?:audio|headphones?|earbuds?|speakers?|microphones?|mics?|soundbars?)\b/i.test(t)) return "audio";
+    return "";
   }
 
   const COLLECTION_ALIASES = {
@@ -135,9 +139,7 @@
     if (appState.mode === "watches") {
       return appState.activeWatchCol === "all" ? null : { collection: resolveCollection(appState.activeWatchCol), tech: false };
     }
-    const sub = appState.activeTechSub;
-    const subCollection = sub !== "all" && resolveCollection(sub);
-    return { collection: subCollection || resolveCollection("techhub"), tech: true, sub: subCollection ? "all" : sub };
+    return { collection: resolveCollection("techhub"), tech: true, sub: appState.activeTechSub };
   }
 
   function formatINR(num) {
@@ -175,6 +177,8 @@
       comparePrice: rawCompare > price ? rawCompare : price + 1500,
       image: getBestImage(p),
       isTech: tech,
+      isWatch: productFilter.isWatch(p),
+      flagship: price >= 1800 && productFilter.isWatch(p) && /\b(?:smart\s*watches?|smartwatch(?:es)?|automatic|mechanical|3d|car\s+wheel|chronographs?|luxury|luxe)\b/i.test([p.title, p.product_type, Array.isArray(p.tags) ? p.tags.join(" ") : p.tags, p.handle].join(" ").replace(/[-_]/g, " ")),
       techSub: tech ? classifyTechSub(p) : ""
     };
   }
@@ -293,9 +297,9 @@
     const assets = window.GEARORBIT_ASSETS || {};
     if (appState.mode === "techhub") {
       return [
-        { img: assets.techhubSlide1 || assets.imgHero, badge: "GEARORBIT", title: "TECH HUB", sub: "THE LUXURY GADGET COLLECTION" },
-        { img: assets.techhubSlide2 || assets.techhubSlide1, badge: "GEARORBIT TECH", title: "SMART ESSENTIALS", sub: "CURATED ELECTRONICS & TRACKERS" },
-        { img: assets.techhubSlide3 || assets.techhubSlide1, badge: "GEARORBIT TECH", title: "NEXT-GEN AUDIO", sub: "PROJECTORS, GIMBALS & GADGETS" }
+        { img: assets.techhubSlide1 || assets.imgHero },
+        { img: assets.techhubSlide2 || assets.techhubSlide1 },
+        { img: assets.techhubSlide3 || assets.techhubSlide1 }
       ];
     }
     return [
@@ -312,23 +316,9 @@
     if (appState.heroIdx >= slides.length) appState.heroIdx = 0;
     const s = slides[appState.heroIdx];
     const imgEl = document.getElementById("go-app-hero-img");
-    const overlayEl = document.getElementById("go-app-hero-overlay");
-    const badgeEl = document.getElementById("go-app-hero-badge");
-    const titleEl = document.getElementById("go-app-hero-title");
-    const subEl = document.getElementById("go-app-hero-sub");
     const dotsEl = document.getElementById("go-app-hero-dots");
 
     if (imgEl && s.img) imgEl.src = s.img;
-    if (overlayEl) {
-      if (s.title) {
-        overlayEl.classList.remove("hidden");
-        if (badgeEl) badgeEl.textContent = s.badge;
-        if (titleEl) titleEl.textContent = s.title;
-        if (subEl) subEl.textContent = s.sub;
-      } else {
-        overlayEl.classList.add("hidden");
-      }
-    }
     if (dotsEl) {
       dotsEl.innerHTML = slides.map((_, idx) =>
         `<button type="button" class="go-hero-dot ${idx === appState.heroIdx ? "is-active" : ""}" data-hero-dot="${idx}" aria-label="Slide ${idx + 1}"></button>`
@@ -417,11 +407,83 @@
     }
   }
 
+  function filterAndSort(items) {
+    const query = appState.search.trim().toLowerCase();
+    return items.filter(p => {
+      if (query && !p.title.toLowerCase().includes(query)) return false;
+      if (appState.budget === "under") return p.price < 999;
+      if (appState.budget === "middle") return p.price >= 1000 && p.price <= 2500;
+      if (appState.budget === "high") return p.price >= 2500;
+      return true;
+    }).sort((a, b) => {
+      if (appState.sort === "low") return a.price - b.price;
+      if (appState.sort === "high") return b.price - a.price;
+      return appState.mode === "watches" ? Number(!!b.flagship) - Number(!!a.flagship) || b.price - a.price : 0;
+    });
+  }
+
+  function productCard(p) {
+    const saved = appState.wishlist.indexOf(String(p.id)) !== -1;
+    const heartSvg = saved
+      ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+      : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
+    const discount = Math.round((p.comparePrice - p.price) / p.comparePrice * 100);
+    return `
+      <article class="go-app-card">
+        <div>
+          <div class="go-app-card-imgwrap">
+            <a href="${escapeHtml(p.url)}" class="block w-full h-full">
+              ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-zinc-400">GearOrbit</div>`}
+            </a>
+            ${p.flagship ? '<span class="go-bestseller">BESTSELLER</span>' : ""}
+            <button type="button" class="go-wish-btn ${saved ? "is-saved" : ""}" data-wish-id="${escapeHtml(p.id)}" aria-label="${saved ? "Remove from wishlist" : "Save to wishlist"}" aria-pressed="${saved}">${heartSvg}</button>
+          </div>
+          <a href="${escapeHtml(p.url)}" class="block mt-2.5 text-[13px] sm:text-sm font-medium leading-snug text-[#141416] line-clamp-2 hover:underline no-underline">${escapeHtml(p.title)}</a>
+          <div class="mt-1.5 flex items-baseline gap-2 flex-wrap">
+            <span class="text-[15px] sm:text-base font-extrabold text-[#141416]">${formatINR(p.price)}</span>
+            <span class="text-[11px] line-through text-zinc-400">${formatINR(p.comparePrice)}</span>
+            <span class="go-discount">${discount}% OFF</span>
+          </div>
+        </div>
+        <button type="button" class="go-app-atc-btn" data-atc-variant="${escapeHtml(p.variantId || "")}" ${!p.available ? "disabled" : ""}>
+          ${p.available ? "ADD TO CART" : "SOLD OUT"}
+        </button>
+      </article>`;
+  }
+
+  function bindProductCards(container) {
+    container.querySelectorAll("[data-wish-id]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleWishlist(btn.getAttribute("data-wish-id"));
+      });
+    });
+    container.querySelectorAll("[data-atc-variant]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.preventDefault();
+        quickAddToCart(btn.getAttribute("data-atc-variant"), btn);
+      });
+    });
+  }
+
+  function renderTrending() {
+    const section = document.getElementById("go-app-trending");
+    const list = document.getElementById("go-app-trending-list");
+    if (!section || !list) return;
+    const items = filterAndSort(appState.catalog.filter(p => p.flagship && p.isWatch && !p.isTech)).slice(0, 8);
+    const visible = appState.mode === "watches" && appState.activeWatchCol === "all" && items.length > 0;
+    section.classList.toggle("hidden", !visible);
+    list.innerHTML = visible ? items.map(productCard).join("") : "";
+    if (visible) bindProductCards(list);
+  }
+
   function renderAppGrid() {
     const grid = document.getElementById("go-app-product-grid");
     const heading = document.getElementById("go-app-grid-heading");
     const countNote = document.getElementById("go-app-grid-count");
     if (!grid) return;
+    renderTrending();
 
     const selected = selectedCollection();
     const handle = selected && selected.collection && selected.collection.handle;
@@ -466,6 +528,7 @@
       if (heading) heading.textContent = appState.activeWatchCol === "all" ? "Featured watches" : (colObj ? colObj.label : "Featured watches");
     }
 
+    items = filterAndSort(items);
     if (countNote) countNote.textContent = items.length + (items.length === 1 ? " item" : " items");
 
     if (items.length === 0) {
@@ -473,47 +536,8 @@
       return;
     }
 
-    grid.innerHTML = items.map(p => {
-      const saved = appState.wishlist.indexOf(String(p.id)) !== -1;
-      const heartSvg = saved
-        ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
-        : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
-      return `
-        <article class="go-app-card">
-          <div>
-            <div class="go-app-card-imgwrap">
-              <a href="${escapeHtml(p.url)}" class="block w-full h-full">
-                ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-zinc-400">GearOrbit</div>`}
-              </a>
-              <button type="button" class="go-wish-btn ${saved ? "is-saved" : ""}" data-wish-id="${p.id}" aria-label="Save to wishlist">${heartSvg}</button>
-            </div>
-            <a href="${escapeHtml(p.url)}" class="block mt-2.5 text-[13px] sm:text-sm font-medium leading-snug text-[#141416] line-clamp-2 hover:underline no-underline">${escapeHtml(p.title)}</a>
-            <div class="mt-1.5 flex items-baseline gap-2 flex-wrap">
-              <span class="text-[15px] sm:text-base font-extrabold text-[#141416]">${formatINR(p.price)}</span>
-              ${p.comparePrice > p.price ? `<span class="text-[11px] line-through text-zinc-400">${formatINR(p.comparePrice)}</span>` : ""}
-            </div>
-          </div>
-          <button type="button" class="go-app-atc-btn" data-atc-variant="${p.variantId || ""}" ${!p.available ? "disabled" : ""}>
-            ${p.available ? "ADD TO CART" : "SOLD OUT"}
-          </button>
-        </article>
-      `;
-    }).join("");
-
-    grid.querySelectorAll("[data-wish-id]").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleWishlist(btn.getAttribute("data-wish-id"));
-      });
-    });
-
-    grid.querySelectorAll("[data-atc-variant]").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        quickAddToCart(btn.getAttribute("data-atc-variant"), btn);
-      });
-    });
+    grid.innerHTML = items.map(productCard).join("");
+    bindProductCards(grid);
   }
 
   function switchMode(newMode) {
@@ -722,6 +746,29 @@
     });
 
     if (!root) return;
+
+    const search = document.getElementById("go-app-search");
+    if (search) search.addEventListener("input", () => {
+      appState.search = search.value;
+      renderAppGrid();
+    });
+    const budget = document.getElementById("go-budget-pills");
+    if (budget) budget.querySelectorAll("[data-budget]").forEach(button => {
+      button.addEventListener("click", () => {
+        appState.budget = button.getAttribute("data-budget");
+        budget.querySelectorAll("[data-budget]").forEach(item => {
+          const active = item === button;
+          item.classList.toggle("is-active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        renderAppGrid();
+      });
+    });
+    const sort = document.getElementById("go-app-sort");
+    if (sort) sort.addEventListener("change", () => {
+      appState.sort = sort.value;
+      renderAppGrid();
+    });
 
     window.addEventListener("popstate", () => {
       appState.mode = window.location.search.indexOf("view=techhub") !== -1 ? "techhub" : "watches";

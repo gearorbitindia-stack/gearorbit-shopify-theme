@@ -45,7 +45,7 @@ function setup(fetch, session = storage(), local = storage()) {
   };
   const context = vm.createContext({ window, document, fetch, sessionStorage: session, localStorage: local, console, setTimeout });
   vm.runInContext(filterSource, context);
-  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode, quickAddToCart }; })();");
+  const exposed = appSource.replace(/\}\)\(\);\s*$/, "window.testApp = { appState, resolveCollection, normalizeProduct, loadCatalog, loadSelectedCollection, renderAppGrid, switchMode, quickAddToCart, filterAndSort }; })();");
   vm.runInContext(exposed, context);
   return { app: window.testApp, filter: window.GEARORBIT_PRODUCT_FILTER, nodes, session, local, window };
 }
@@ -98,7 +98,7 @@ test("collection chips use Shopify membership and ignore stale responses", async
   assert.match(nodes["go-app-product-grid"].innerHTML, /Women&#39;s Watch/);
   assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Men&#39;s Watch|Romper/);
   assert.equal(requested.length, 2);
-  assert.ok(session.getItem("gearorbit_app_collection_v61_ladies-special"));
+  assert.ok(session.getItem("gearorbit_app_collection_v62_ladies-special"));
   const reloaded = setup(() => { throw new Error("unexpected request"); }, session);
   reloaded.app.appState.activeWatchCol = "women";
   reloaded.app.loadSelectedCollection();
@@ -109,7 +109,7 @@ test("catalog paints local cache synchronously and saves both caches", async () 
   const session = storage();
   const local = storage();
   const cached = { ts: 1, items: [{ id: 8, title: "Cached Watch", url: "/products/cached", price: 500, comparePrice: 2000, isTech: false, available: true }] };
-  local.setItem("gearorbit_app_catalog_v61", JSON.stringify(cached));
+  local.setItem("gearorbit_app_catalog_v62", JSON.stringify(cached));
   let respond;
   const { app, nodes } = setup(() => new Promise(resolve => { respond = resolve; }), session, local);
   const loading = app.loadCatalog();
@@ -117,8 +117,55 @@ test("catalog paints local cache synchronously and saves both caches", async () 
   respond({ ok: true, json: async () => ({ products: [product(9, "New Watch")] }) });
   await loading;
   assert.match(nodes["go-app-product-grid"].innerHTML, /New Watch/);
-  assert.ok(session.getItem("gearorbit_app_catalog_v61").includes("New Watch"));
-  assert.ok(local.getItem("gearorbit_app_catalog_v61").includes("New Watch"));
+  assert.ok(session.getItem("gearorbit_app_catalog_v62").includes("New Watch"));
+  assert.ok(local.getItem("gearorbit_app_catalog_v62").includes("New Watch"));
+});
+
+test("Tech Hub categories use whole words and keep unrelated gadgets in All Gadgets", () => {
+  const { app } = setup(() => {});
+  for (const [title, expected] of [
+    ["GPS Tracker", "trackers"], ["Mini Projector", "projectors"],
+    ["Bluetooth Speaker", "audio"], ["Camera Gimbal", "cameras"],
+    ["Projector Speaker", "projectors"], ["Vintage Tagine", ""],
+    ["Phone charger", ""]
+  ]) {
+    assert.equal(app.normalizeProduct(product(1, title, "Gadgets"), true).techSub, expected, title);
+  }
+});
+
+test("featured ordering, budget, sort and search compose with collection filtering", async () => {
+  const products = [
+    product(1, "Basic Watch", "Watches", "800"),
+    product(2, "Automatic Watch", "Watches", "2200"),
+    product(3, "Smartwatch", "Watches", "3000", "5000"),
+    product(4, "Watch strap", "Accessories", "4000")
+  ];
+  const { app, nodes } = setup(async () => ({ ok: true, json: async () => ({ products }) }));
+  await app.loadCatalog();
+  let html = nodes["go-app-product-grid"].innerHTML;
+  assert.ok(html.indexOf("Smartwatch") < html.indexOf("Basic Watch"));
+  assert.match(html, /40% OFF/);
+  assert.match(html, /BESTSELLER/);
+  assert.equal(app.normalizeProduct(products[3], false).flagship, false);
+  app.appState.budget = "middle";
+  app.appState.search = "watch";
+  app.appState.sort = "low";
+  app.renderAppGrid();
+  html = nodes["go-app-product-grid"].innerHTML;
+  assert.match(html, /Automatic Watch/);
+  assert.doesNotMatch(html, /Basic Watch|Smartwatch/);
+  app.appState.budget = "high";
+  app.renderAppGrid();
+  assert.match(nodes["go-app-product-grid"].innerHTML, /Smartwatch/);
+  app.appState.mode = "techhub";
+  const gadgets = ["Mini Projector", "Bluetooth Speaker", "GPS Tracker"].map((title, i) => product(i + 10, title, "Gadgets", String(1100 + i * 100)));
+  app.appState.collections["other-hub"] = gadgets.map(p => app.normalizeProduct(p, true));
+  app.appState.activeTechSub = "audio";
+  app.appState.search = "speaker";
+  app.appState.budget = "middle";
+  app.renderAppGrid();
+  assert.match(nodes["go-app-product-grid"].innerHTML, /Bluetooth Speaker/);
+  assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Mini Projector|GPS Tracker/);
 });
 
 test("collection requests paginate and Tech Hub excludes watches", async () => {
