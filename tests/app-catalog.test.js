@@ -168,6 +168,29 @@ test("featured ordering, budget, sort and search compose with collection filteri
   assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /Mini Projector|GPS Tracker/);
 });
 
+test("trending shows at most eight qualifying watches and follows active mode and filters", async () => {
+  const products = Array.from({ length: 10 }, (_, i) => product(i + 1, `Automatic Watch ${i}`, "Watches", String(1800 + i * 100)));
+  products.push(product(20, "Automatic Watch Budget", "Watches", "1799"));
+  const { app, nodes } = setup(async () => ({ ok: true, json: async () => ({ products }) }));
+  const section = { hidden: true, classList: { toggle: (name, hidden) => { section.hidden = hidden; } } };
+  nodes["go-app-trending"] = section;
+  nodes["go-app-trending-list"] = { innerHTML: "", querySelectorAll: () => [] };
+  await app.loadCatalog();
+  assert.equal(section.hidden, false);
+  assert.equal((nodes["go-app-trending-list"].innerHTML.match(/<article /g) || []).length, 8);
+  assert.doesNotMatch(nodes["go-app-trending-list"].innerHTML, /Budget/);
+  app.appState.activeWatchCol = "women";
+  app.renderAppGrid();
+  assert.equal(section.hidden, true);
+  app.appState.activeWatchCol = "all";
+  app.appState.search = "Watch 0";
+  app.renderAppGrid();
+  assert.equal((nodes["go-app-trending-list"].innerHTML.match(/<article /g) || []).length, 1);
+  app.appState.mode = "techhub";
+  app.renderAppGrid();
+  assert.equal(section.hidden, true);
+});
+
 test("collection requests paginate and Tech Hub excludes watches", async () => {
   const urls = [];
   const firstPage = Array.from({ length: 250 }, (_, i) => product(i + 1, "Device " + i, "Gadgets"));
