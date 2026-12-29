@@ -135,9 +135,28 @@
       cols.find(c => c.handle && aliases.includes(collectionName(c.handle))) || null;
   }
 
+  function homepageCollections() {
+    const config = document.getElementById("go-app-watch-collection-config");
+    if (config && config.dataset.configured === "true") {
+      return Array.from(config.querySelectorAll("[data-home-collection]"), el => ({
+        key: el.dataset.handle,
+        handle: el.dataset.handle,
+        title: el.dataset.title,
+        url: el.dataset.url
+      })).filter(c => c.handle);
+    }
+    return WATCH_COLLECTIONS.filter(c => c.key !== "all").map(c => {
+      const collection = resolveCollection(c.key);
+      return collection && { key: c.key, handle: collection.handle, title: collection.title, url: collection.url };
+    }).filter(Boolean);
+  }
+
   function selectedCollection() {
     if (appState.mode === "watches") {
-      return appState.activeWatchCol === "all" ? null : { collection: resolveCollection(appState.activeWatchCol), tech: false };
+      return appState.activeWatchCol === "all" ? null : {
+        collection: homepageCollections().find(c => c.key === appState.activeWatchCol) || resolveCollection(appState.activeWatchCol),
+        tech: false
+      };
     }
     return { collection: resolveCollection("techhub"), tech: true, sub: appState.activeTechSub };
   }
@@ -235,7 +254,8 @@
     delete appState.collectionErrors[handle];
     appState.collectionRequests[handle] = true;
     renderAppGrid();
-    fetchProducts("/collections/" + encodeURIComponent(handle) + "/products.json")
+    const rootUrl = ((window.SHOPIFY_ROUTES || {}).rootUrl || "/").replace(/\/+$/, "");
+    fetchProducts(rootUrl + "/collections/" + encodeURIComponent(handle) + "/products.json")
       .then(products => {
         const items = products.filter(p => !productFilter.isExcluded(p)).map(p => normalizeProduct(p, selected.tech));
         appState.collections[handle] = items;
@@ -257,7 +277,14 @@
   }
 
   function loadSelectedCollection() {
-    ensureCollection(selectedCollection());
+    if (appState.mode === "watches" && document.getElementById("go-app-watch-collections")) {
+      const selected = selectedCollection();
+      const collections = selected ? (selected.collection ? [selected.collection] : []) : homepageCollections();
+      collections.forEach(collection => ensureCollection({ collection: collection, tech: false }));
+      renderAppGrid();
+    } else {
+      ensureCollection(selectedCollection());
+    }
   }
 
   async function loadCatalog() {
@@ -359,8 +386,9 @@
       });
     } else {
       if (secTitle) secTitle.textContent = "Shop by collection";
-      wrap.innerHTML = WATCH_COLLECTIONS.map(c =>
-        `<button type="button" class="go-col-chip ${appState.activeWatchCol === c.key ? "is-active" : ""}" data-watch-chip="${c.key}">${escapeHtml(c.label)}</button>`
+      const collections = [{ key: "all", title: "All watches" }].concat(homepageCollections());
+      wrap.innerHTML = collections.map(c =>
+        `<button type="button" class="go-col-chip ${appState.activeWatchCol === c.key ? "is-active" : ""}" data-watch-chip="${escapeHtml(c.key)}">${escapeHtml(c.title)}</button>`
       ).join("");
       wrap.querySelectorAll("[data-watch-chip]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -409,7 +437,7 @@
     }
   }
 
-  function filterAndSort(items) {
+  function filterAndSort(items, preserveFeaturedOrder) {
     const query = appState.search.trim().toLowerCase();
     return items.filter(p => {
       if (query && !p.title.toLowerCase().includes(query)) return false;
@@ -420,7 +448,7 @@
     }).sort((a, b) => {
       if (appState.sort === "low") return a.price - b.price;
       if (appState.sort === "high") return b.price - a.price;
-      return appState.mode === "watches" ? Number(!!b.flagship) - Number(!!a.flagship) || b.price - a.price : 0;
+      return appState.mode === "watches" && !preserveFeaturedOrder ? Number(!!b.flagship) - Number(!!a.flagship) || b.price - a.price : 0;
     });
   }
 
@@ -480,12 +508,67 @@
     if (visible) bindProductCards(list);
   }
 
+  function renderWatchCollections(container) {
+    const selected = selectedCollection();
+    const all = homepageCollections();
+    const collections = selected ? (selected.collection ? all.filter(c => c.handle === selected.collection.handle) : []) : all;
+    if (selected && selected.collection && !collections.length) collections.push(selected.collection);
+    if (!collections.length) {
+      container.innerHTML = '<p class="text-sm text-zinc-500">No watch collections are available. Choose collections in the theme editor.</p>';
+      return;
+    }
+    const positions = new Map(Array.from(container.querySelectorAll("[data-collection-scroll]"), el => [el.dataset.collectionScroll, el.scrollLeft]));
+    container.innerHTML = collections.map(collection => {
+      const handle = collection.handle;
+      const title = collection.title || handle;
+      const url = (collection.url || (((window.SHOPIFY_ROUTES || {}).rootUrl || "/").replace(/\/+$/, "") + "/collections/" + encodeURIComponent(handle))) + "?view=watch-all";
+      let content;
+      if (appState.collectionErrors[handle]) {
+        content = `<p class="text-sm text-zinc-500">Unable to load this collection. <button type="button" class="underline" data-retry-home-collection="${escapeHtml(handle)}">Try again</button></p>`;
+      } else if (!appState.collections[handle]) {
+        content = '<p class="text-sm text-zinc-500">Loading watches…</p>';
+      } else {
+        const items = filterAndSort(appState.collections[handle].filter(p => p.isWatch && !p.isTech), true).slice(0, 5);
+        content = items.length
+          ? `<div class="go-collection-carousel" data-collection-scroll="${escapeHtml(handle)}" tabindex="0" role="region" aria-label="${escapeHtml(title)} watches, scroll horizontally">${items.map(productCard).join("")}</div>`
+          : '<p class="text-sm text-zinc-500">No matching watches in this collection.</p>';
+      }
+      return `<section class="go-home-collection">
+        <div class="go-home-collection-heading"><h3>${escapeHtml(title)}</h3><a href="${escapeHtml(url)}" aria-label="View more ${escapeHtml(title)}">View More</a></div>
+        ${content}
+      </section>`;
+    }).join("");
+    container.querySelectorAll("[data-collection-scroll]").forEach(el => {
+      if (positions.has(el.dataset.collectionScroll)) el.scrollLeft = positions.get(el.dataset.collectionScroll);
+    });
+    container.querySelectorAll("[data-retry-home-collection]").forEach(button => {
+      button.addEventListener("click", () => {
+        const collection = collections.find(c => c.handle === button.dataset.retryHomeCollection);
+        if (collection) ensureCollection({ collection: collection, tech: false });
+      });
+    });
+    bindProductCards(container);
+  }
+
   function renderAppGrid() {
     const grid = document.getElementById("go-app-product-grid");
     const heading = document.getElementById("go-app-grid-heading");
     const countNote = document.getElementById("go-app-grid-count");
     if (!grid) return;
     renderTrending();
+
+    const watchCollections = document.getElementById("go-app-watch-collections");
+    if (watchCollections) {
+      const showWatches = appState.mode === "watches";
+      watchCollections.hidden = !showWatches;
+      grid.hidden = showWatches;
+      if (showWatches) {
+        if (heading) heading.textContent = "Watch collections";
+        if (countNote) countNote.textContent = "";
+        renderWatchCollections(watchCollections);
+        return;
+      }
+    }
 
     const selected = selectedCollection();
     const handle = selected && selected.collection && selected.collection.handle;
@@ -794,6 +877,7 @@
     renderHero();
     renderCollectionChips();
     loadCatalog();
+    if (appState.mode === "watches") loadSelectedCollection();
     const techCollection = resolveCollection("techhub");
     if (techCollection) ensureCollection({ collection: techCollection, tech: true });
     if (appState.mode === "techhub") loadSelectedCollection();

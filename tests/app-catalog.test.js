@@ -254,6 +254,71 @@ test("collection requests paginate and Tech Hub excludes watches", async () => {
   assert.doesNotMatch(nodes["go-app-product-grid"].innerHTML, /A Watch/);
 });
 
+test("homepage stacks configured collection carousels with five watches and working collection links", async () => {
+  const requests = [];
+  const products = [
+    product(20, "Watch strap", "Accessories"),
+    ...Array.from({ length: 7 }, (_, i) => product(i + 1, "Watch " + (i + 1), "Watches", String(900 + i * 100)))
+  ];
+  const { app, nodes, window } = setup(async url => {
+    requests.push(url);
+    return { ok: true, json: async () => ({ products }) };
+  });
+  window.SHOPIFY_ROUTES = { rootUrl: "/en-in" };
+  nodes["go-app-watch-collection-config"] = {
+    dataset: { configured: "true" },
+    querySelectorAll: () => [
+      { dataset: { handle: "custom-one", title: "First & Best", url: "/en-in/collections/custom-one" } },
+      { dataset: { handle: "custom-two", title: "Second", url: "/en-in/collections/custom-two" } }
+    ]
+  };
+  nodes["go-app-watch-collections"] = { innerHTML: "", querySelectorAll: () => [] };
+  app.loadSelectedCollection();
+  await settled();
+  let html = nodes["go-app-watch-collections"].innerHTML;
+  assert.deepEqual(requests, ["/en-in/collections/custom-one/products.json?limit=250", "/en-in/collections/custom-two/products.json?limit=250"]);
+  assert.equal((html.match(/<section class="go-home-collection">/g) || []).length, 2);
+  assert.equal((html.match(/<article /g) || []).length, 10);
+  assert.equal((html.match(/data-collection-scroll=/g) || []).length, 2);
+  assert.match(html, /First &amp; Best/);
+  assert.match(html, /\/en-in\/collections\/custom-one\?view=watch-all/);
+  assert.ok(html.indexOf("Watch 1") < html.indexOf("Watch 5"));
+  assert.doesNotMatch(html, /Watch 6|Watch strap/);
+  assert.equal(nodes["go-app-product-grid"].hidden, true);
+
+  app.appState.activeWatchCol = "custom-two";
+  app.appState.budget = "high";
+  app.renderAppGrid();
+  html = nodes["go-app-watch-collections"].innerHTML;
+  assert.doesNotMatch(html, /First &amp; Best/);
+  assert.match(html, /No matching watches/);
+  app.appState.mode = "techhub";
+  app.renderAppGrid();
+  assert.equal(nodes["go-app-watch-collections"].hidden, true);
+  assert.equal(nodes["go-app-product-grid"].hidden, false);
+});
+
+test("homepage reports collection load errors without hiding other collections", async () => {
+  const { app, nodes } = setup(async url => ({
+    ok: !url.includes("bad"),
+    status: 500,
+    json: async () => ({ products: [product(1, "Good Watch")] })
+  }));
+  nodes["go-app-watch-collection-config"] = {
+    dataset: { configured: "true" },
+    querySelectorAll: () => [
+      { dataset: { handle: "bad", title: "Bad" } },
+      { dataset: { handle: "good", title: "Good" } }
+    ]
+  };
+  nodes["go-app-watch-collections"] = { innerHTML: "", querySelectorAll: () => [] };
+  app.loadSelectedCollection();
+  await settled();
+  assert.match(nodes["go-app-watch-collections"].innerHTML, /Unable to load this collection/);
+  assert.match(nodes["go-app-watch-collections"].innerHTML, /data-retry-home-collection="bad"/);
+  assert.match(nodes["go-app-watch-collections"].innerHTML, /Good Watch/);
+});
+
 test("quick add uses Shopify locale-aware cart routes and updates the cart badge", async () => {
   const calls = [];
   const { app, nodes, window } = setup(async (url, options) => {

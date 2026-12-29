@@ -97,6 +97,17 @@ html, body, #store-frame, .store-viewport {
 #go-app-product-grid {
   min-height: 58vh;
 }
+#go-app-product-grid[hidden], #go-app-watch-collections[hidden] { display: none; }
+.go-collection-stack { display: flex; flex-direction: column; gap: 28px; }
+.go-home-collection { min-width: 0; }
+.go-home-collection-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.go-home-collection-heading h3 { font-size: 18px; font-weight: 800; }
+.go-home-collection-heading a { flex: none; color: #80662f; font-size: 13px; font-weight: 700; }
+.go-collection-carousel { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 2px 2px 12px; }
+.go-collection-carousel > .go-app-card { flex: 0 0 190px; scroll-snap-align: start; }
+@media (max-width: 640px) {
+  .go-collection-carousel > .go-app-card { flex-basis: 44%; min-width: 145px; }
+}
 
 #view-collection,
 #view-product {

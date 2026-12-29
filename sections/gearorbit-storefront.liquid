@@ -147,12 +147,12 @@
             <div id="go-app-col-chips" class="flex items-center gap-2.5 overflow-x-auto go-no-scrollbar pb-1"></div>
           </div>
 
-          <section id="go-app-trending" class="hidden" aria-labelledby="go-app-trending-title">
-            <h2 id="go-app-trending-title" class="text-lg sm:text-2xl font-extrabold text-[#141416] mb-3">Trending Now</h2>
-            <div id="go-app-trending-list" class="go-trending-list" tabindex="0" role="region" aria-label="Trending watches, scroll horizontally"></div>
-          </section>
+          <div id="go-app-watch-collection-config" data-configured="{% if section.settings.homepage_collections != blank %}true{% else %}false{% endif %}" hidden>
+            {% for home_collection in section.settings.homepage_collections %}
+              <span data-home-collection data-handle="{{ home_collection.handle | escape }}" data-title="{{ home_collection.title | escape }}" data-url="{{ home_collection.url | escape }}"></span>
+            {% endfor %}
+          </div>
 
-          <!-- 5. App-Style Product Grid (2-col Mobile, 4-col Desktop) -->
           <div class="pt-1">
             <div class="flex items-baseline justify-between mb-3.5">
               <h2 id="go-app-grid-heading" class="text-lg sm:text-2xl font-extrabold text-[#141416]">Featured watches</h2>
@@ -173,6 +173,7 @@
                 </select>
               </label>
             </div>
+            <div id="go-app-watch-collections" class="go-collection-stack"></div>
             <div id="go-app-product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
           </div>
         </div>
@@ -549,6 +550,50 @@
       <!-- VIEW 2: COLLECTION PAGE PREVIEW (ALL CATEGORY PRODUCTS)   -->
       <!-- ========================================================= -->
       <section id="view-collection" class="{% if template.name == 'collection' or template.name == 'list-collections' %}block{% else %}hidden{% endif %}">
+        {% if template.name == 'collection' and template.suffix == 'watch-all' %}
+          {% paginate collection.products by 24 %}
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+              <a href="{{ routes.root_url }}" class="text-sm underline">← Back to homepage</a>
+              <h1 class="text-2xl font-extrabold mt-4 mb-5">{{ collection.title | escape }}</h1>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+                {% for item in collection.products %}
+                  <article class="go-app-card">
+                    <a href="{{ item.url }}" class="no-underline">
+                      <div class="go-app-card-imgwrap">
+                        {% if item.featured_image %}
+                          {{ item.featured_image | image_url: width: 600 | image_tag: loading: 'lazy', alt: item.title }}
+                        {% endif %}
+                      </div>
+                      <h2 class="mt-2.5 text-sm font-medium">{{ item.title | escape }}</h2>
+                      <p class="mt-1.5 font-extrabold">{{ item.price | money }}</p>
+                    </a>
+                  </article>
+                {% else %}
+                  <p class="col-span-full text-sm text-zinc-500">This collection has no products yet.</p>
+                {% endfor %}
+              </div>
+              {% if paginate.pages > 1 %}
+                <nav class="flex justify-center gap-4 mt-6 text-sm font-semibold" aria-label="Collection pages">
+                  {% if paginate.previous %}
+                    {% assign previous_url = paginate.previous.url %}
+                    {% unless previous_url contains 'view=watch-all' %}
+                      {% assign previous_url = previous_url | append: '&view=watch-all' %}
+                    {% endunless %}
+                    <a href="{{ previous_url | escape }}" rel="prev">Previous</a>
+                  {% endif %}
+                  <span>Page {{ paginate.current_page }} of {{ paginate.pages }}</span>
+                  {% if paginate.next %}
+                    {% assign next_url = paginate.next.url %}
+                    {% unless next_url contains 'view=watch-all' %}
+                      {% assign next_url = next_url | append: '&view=watch-all' %}
+                    {% endunless %}
+                    <a href="{{ next_url | escape }}" rel="next">Next</a>
+                  {% endif %}
+                </nav>
+              {% endif %}
+            </div>
+          {% endpaginate %}
+        {% else %}
         <!-- Dark Collection Header Banner -->
         <div class="bg-[#0B0B0E] py-6 px-4 sm:px-8 border-b border-white/10">
           <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -604,6 +649,7 @@
         <div id="collection-grid" class="px-4 sm:px-8 py-4 grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5 pb-10">
           <!-- Populated dynamically by JS based on active collection -->
         </div>
+        {% endif %}
       </section>
 
       <!-- ========================================================= -->
@@ -1125,6 +1171,13 @@
     {
       "type": "header",
       "content": "Collections & Brand Sections"
+    },
+    {
+      "type": "collection_list",
+      "id": "homepage_collections",
+      "label": "Homepage watch collections",
+      "info": "Choose and reorder collections. The first five watches in each collection are shown; change their order in Shopify. Leave empty to use the default watch collections.",
+      "limit": 20
     },
     {
       "type": "text",
