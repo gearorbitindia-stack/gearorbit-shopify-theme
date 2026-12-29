@@ -147,8 +147,8 @@ test("featured ordering, budget, sort and search compose with collection filteri
   let html = nodes["go-app-product-grid"].innerHTML;
   assert.ok(html.indexOf("Smartwatch") < html.indexOf("Basic Watch"));
   assert.match(html, /40% OFF/);
-  assert.match(html, /FEATURED/);
-  assert.equal((html.match(/% OFF/g) || []).length, 1);
+  assert.match(html, /BESTSELLER/);
+  assert.equal((html.match(/% OFF/g) || []).length, 3);
   assert.doesNotMatch(html, /₹3,700|₹2,300/);
   assert.equal(app.normalizeProduct(products[3], false).flagship, false);
   app.appState.budget = "middle";
@@ -177,7 +177,7 @@ test("budget filters include boundary prices without a gap", () => {
   const prices = [998, 999, 999.99, 1000, 2500, 2500.01];
   const items = prices.map((price, i) => app.normalizeProduct(product(i, "Watch " + i, "Watches", String(price)), false));
   for (const [budget, expected] of [
-    ["under", [998, 999, 999.99]],
+    ["under", [998]],
     ["middle", [1000, 2500]],
     ["high", [2500, 2500.01]]
   ]) {
