@@ -345,6 +345,13 @@ html, body, #store-frame, .store-viewport {
 .go-budget-pills button.is-active { background: #141416; color: #FFFFFF; }
 .go-sort-label { flex: none; }
 .go-sort-label select { max-width: 125px; padding: 7px 4px; }
+.go-techhub-subcat-bar, .go-techhub-budget-pills { display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+.go-techhub-subcat-bar::-webkit-scrollbar, .go-techhub-budget-pills::-webkit-scrollbar { display: none; }
+.go-techhub-subcat-bar { padding: 2px 0 4px; }
+.go-techhub-subcat-bar .go-col-chip { flex: none; }
+.go-techhub-filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.go-techhub-budget-pills { min-width: 0; flex: 1 1 auto; }
+.go-techhub-budget-pills button { flex: none; padding: 7px 10px; border: 1px solid rgba(20,20,22,0.08); border-radius: 999px; background: #FFFFFF; color: #141416; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .go-discount {
   display: inline-block;
   padding: 3px 5px;
