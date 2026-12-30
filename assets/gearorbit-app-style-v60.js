@@ -103,8 +103,8 @@
     const t = [p.title, p.product_type, tags, p.handle].join(" ").replace(/[-_]/g, " ");
     if (/\b(?:gps|trackers?|finders?|airtag|anti\s*lost|locators?)\b/i.test(t)) return "trackers";
     if (/\bprojectors?\b/i.test(t)) return "projectors";
-    if (/\b(?:gimbals?|cameras?|webcams?)\b/i.test(t)) return "cameras";
-    if (/\b(?:audio|headphones?|earbuds?|speakers?|microphones?|mics?|soundbars?)\b/i.test(t)) return "audio";
+    if (/\b(?:gimbals?|cameras?|webcams?|action\s*cams?|dash\s*cams?)\b/i.test(t)) return "cameras";
+    if (/\b(?:audio|headphones?|earbuds?|earphones?|speakers?|microphones?|mics?|soundbars?|bluetooth\s*speakers?)\b/i.test(t)) return "audio";
     return "";
   }
 
@@ -443,7 +443,7 @@
       if (query && !p.title.toLowerCase().includes(query)) return false;
       if (appState.budget === "under") return p.price < 999;
       if (appState.budget === "middle") return p.price >= 1000 && p.price <= 2500;
-      if (appState.budget === "high") return p.price >= 2500;
+      if (appState.budget === "high") return p.price > 2500;
       return true;
     }).sort((a, b) => {
       if (appState.sort === "low") return a.price - b.price;
