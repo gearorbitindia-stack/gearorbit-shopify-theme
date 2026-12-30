@@ -319,14 +319,19 @@ html, body, #store-frame, .store-viewport {
   display: flex;
   gap: 12px;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
   padding: 2px 2px 12px;
 }
 .go-trending-list > .go-app-card { flex: 0 0 190px; scroll-snap-align: start; }
 @media (max-width: 640px) {
   .go-trending-list > .go-app-card { flex-basis: 44%; min-width: 145px; }
 }
-.go-filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.go-filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; min-width: 0; }
+.go-budget-pills { overflow-x: auto; overscroll-behavior-x: contain; padding: 1px 0 3px; }
+.go-sort-label select { min-height: 30px; }
 .go-budget-pills { flex: 1 1 auto; min-width: 0; }
 .go-budget-pills button, .go-sort-label select {
   border: 1px solid rgba(20,20,22,0.08);
