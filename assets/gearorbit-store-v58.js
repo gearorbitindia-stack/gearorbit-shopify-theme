@@ -1856,11 +1856,11 @@
 
   const techSubColById = new Map();
   function detectTechSubKeyFromCollection(handle, title) {
-    const s = (String(handle || "") + " " + String(title || "")).toLowerCase();
-    if (/mobile|phone|charger|cable|accessor/i.test(s) && !/watch/i.test(s)) return "mobile";
-    if (/gps|tracker|locator|smart[- ]?tag/i.test(s)) return "gps";
-    if (/projector|audio|speaker|headphone|earbud/i.test(s)) return "audio";
-    if (/smart[- ]?gadget|camera|gimbal/i.test(s)) return "gadgets";
+    const s = (String(handle || "") + " " + String(title || "")).toLowerCase().replace(/[-_]/g, " ");
+    if (/\b(?:gps|trackers?|finders?|locators?|anti\s*lost|airtag|smart\s*tags?)\b/i.test(s)) return "trackers";
+    if (/\bprojectors?\b/i.test(s)) return "projectors";
+    if (/\b(?:gimbals?|cameras?|webcams?|action\s*cams?|dash\s*cams?)\b/i.test(s)) return "cameras";
+    if (/\b(?:audio|speakers?|headphones?|earbuds?|earphones?|microphones?|mics?|soundbars?)\b/i.test(s)) return "audio";
     return null;
   }
   function registerTechSubMembership(subKey, prodId) {
@@ -2023,23 +2023,21 @@
   }
 
   function getTechHubSubcategory(prod) {
-    if (prod && prod.techSubCol && ["mobile", "gps", "audio", "gadgets"].includes(prod.techSubCol)) {
-      return prod.techSubCol;
-    }
     const txt = (
-      String(prod.name || "") + " " +
-      String(prod.category || "") + " " +
-      (Array.isArray(prod.tags) ? prod.tags.join(" ") : String(prod.tags || ""))
-    ).toLowerCase();
-    if (/\b(gps|tracker|locator|anti-loss|anti-lost|smart\s*tag|airtag|find\s*my|car\s*tracker|bike\s*tracker)\b/i.test(txt)) {
-      return "gps";
-    }
-    if (/\b(projector|home\s*theater|speaker|soundbar|bluetooth\s*speaker|earbud|airpod|headphone|earphone|neckband|audio|microphone|mic)\b/i.test(txt)) {
-      return "audio";
-    }
-    if (/\b(mobile|phone|charger|charging|cable|usb-?c|power\s*bank|powerbank|magsafe|case|cover|holder|stand|adapter|selfie|tripod|screen\s*protector)\b/i.test(txt)) {
-      return "mobile";
-    }
+      String(prod.name || prod.title || "") + " " +
+      String(prod.category || prod.product_type || "") + " " +
+      (Array.isArray(prod.tags) ? prod.tags.join(" ") : String(prod.tags || "")) + " " +
+      String(prod.handle || "")
+    ).toLowerCase().replace(/[-_]/g, " ");
+    if (/\b(?:gps|trackers?|finders?|locators?|anti\s*lost|airtag|smart\s*tags?|find\s*my|car\s*tracker|bike\s*tracker)\b/i.test(txt)) return "trackers";
+    if (/\bprojectors?\b/i.test(txt)) return "projectors";
+    if (/\b(?:gimbals?|cameras?|webcams?|action\s*cams?|dash\s*cams?)\b/i.test(txt)) return "cameras";
+    if (/\b(?:audio|speakers?|headphones?|earbuds?|earphones?|microphones?|mics?|soundbars?|neckbands?|airpods?)\b/i.test(txt)) return "audio";
+    const mapped = prod && prod.techSubCol;
+    if (mapped === "gps" || mapped === "trackers") return "trackers";
+    if (mapped === "projectors") return "projectors";
+    if (mapped === "gadgets" || mapped === "cameras") return "cameras";
+    if (mapped === "audio") return "audio";
     return "gadgets";
   }
 
@@ -3277,11 +3275,11 @@
 
     // Style sub-category chips & show live counts per sub-collection
     const subLabels = {
-      all: "All Electronics",
-      mobile: "📱 Mobile Accessories",
-      gps: "📍 GPS & Trackers",
-      audio: "🎬 Projectors & Audio",
-      gadgets: "⚡ Smart Gadgets & Cameras"
+      all: "All Gadgets",
+      trackers: "Trackers",
+      projectors: "Projectors",
+      audio: "Audio",
+      cameras: "Cameras & Gimbals"
     };
     document.querySelectorAll(".techhub-sub-chip").forEach(btn => {
       const subK = btn.dataset.techSub || "all";
@@ -3308,8 +3306,9 @@
     if (state.techSubFilter && state.techSubFilter !== "all") {
       list = list.filter(item => getTechHubSubcategory(item) === state.techSubFilter);
     }
-    if (state.techPriceFilter === "under1000") list = list.filter(item => item.price < 1000);
-    if (state.techPriceFilter === "premium") list = list.filter(item => item.price >= 1000);
+    if (state.techPriceFilter === "under999") list = list.filter(item => item.price < 999);
+    if (state.techPriceFilter === "middle") list = list.filter(item => item.price >= 1000 && item.price <= 2500);
+    if (state.techPriceFilter === "high") list = list.filter(item => item.price > 2500);
     if (state.techSort === "low") list.sort((a, b) => a.price - b.price);
     if (state.techSort === "high") list.sort((a, b) => b.price - a.price);
 
